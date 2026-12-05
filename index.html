@@ -3,17 +3,43 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>EventFlow · Gestión de Eventos</title>
-<meta name="description" content="Sistema de gestión de programas de eventos en vivo con cronómetro, reportes y control de acceso por roles." />
-<meta name="theme-color" content="#0b0c10" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f46e5'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='%23d9e036' font-family='Arial' font-weight='bold'>E</text></svg>" />
+<title>EventFlow Pro</title>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAvsteQB7ZxkwXYjxUpS0zPRQzk718jIFM",
+    authDomain: "eventflow-9e485.firebaseapp.com",
+    projectId: "eventflow-9e485",
+    storageBucket: "eventflow-9e485.firebasestorage.app",
+    messagingSenderId: "772000406880",
+    appId: "1:772000406880:web:5e87ff2f0e70fc866bd205"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  window.fb = {
+    db, auth,
+    setDoc, onSnapshot, doc,
+    signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged
+  };
+  window.firebaseReady = true;
+</script>
+
 <style>
   :root {
     --c-dark: #0b0c10;
     --c-light: #f3f4f9;
     --c-primary: #4f46e5;
     --c-accent: #d9e036;
+    
     --bg: var(--c-light);
     --surface: #ffffff;
     --text: var(--c-dark);
@@ -22,8 +48,6 @@
     --primary: var(--c-primary);
     --primary-light: rgba(79, 70, 229, 0.1);
     --primary-dark: #3730a3;
-    --accent: var(--c-accent);
-    --accent-dark: #b8be21;
     --success: #10B981;
     --warning: #F59E0B;
     --danger: #EF4444;
@@ -36,25 +60,26 @@
   button { font-family: inherit; cursor: pointer; border: none; background: none; }
   input, textarea, select { font-family: inherit; font-size: 15px; }
 
+  /* LOGIN */
   .login-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, var(--c-dark) 0%, var(--c-primary) 100%); padding: 20px; }
   .login-card { background: var(--surface); border-radius: 20px; padding: 32px 24px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .login-logo { max-width: 120px; max-height: 120px; object-fit: contain; margin: 0 auto 16px; display: block; }
   .login-card h1 { font-size: 26px; margin-bottom: 6px; color: var(--c-primary); text-align: center; }
   .login-card p { color: var(--muted); font-size: 14px; margin-bottom: 24px; text-align: center; }
   .login-card label { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: block; }
   .login-card input { width: 100%; padding: 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; margin-bottom: 16px; background: var(--bg); }
   .login-card input:focus { outline: none; border-color: var(--c-primary); }
-  .btn-primary { width: 100%; padding: 15px; background: var(--c-primary); color: white; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); transition: transform 0.15s; }
+  .btn-primary { width: 100%; padding: 15px; background: var(--c-primary); color: white; border-radius: 10px; font-weight: 700; font-size: 15px; transition: transform 0.15s; display: flex; justify-content: center; align-items: center; gap: 8px;}
   .btn-primary:hover { transform: translateY(-1px); }
-  .demo-hint { margin-top: 20px; padding: 14px; background: var(--primary-light); border-radius: 10px; font-size: 12px; color: var(--c-primary); line-height: 1.6; }
-  .demo-hint strong { display: block; margin-bottom: 6px; font-weight: 700; }
 
+  /* APP SHELL */
   .app { display: none; min-height: 100vh; }
   .app.active { display: flex; }
-  .sidebar { width: var(--sidebar-w); background: var(--c-dark); color: white; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease; overflow-x: hidden; }
+  .sidebar { width: var(--sidebar-w); background: var(--c-dark); color: white; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; transition: transform 0.3s, width 0.3s; overflow-x: hidden; }
   .sidebar.collapsed { transform: translateX(-100%); }
   @media (min-width: 1024px) { .sidebar.collapsed { transform: none; width: 0; } }
   .sidebar-header { padding: 20px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; border-bottom: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
-  .sidebar-header .brand-icon { width: 32px; height: 32px; background: var(--c-accent); color: var(--c-dark); border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; }
+  .sidebar-logo { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
   .sidebar.collapsed .sidebar-header span { display: none; }
   .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
   .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #9CA3AF; font-weight: 600; font-size: 14px; transition: all 0.2s; margin-bottom: 4px; cursor: pointer; white-space: nowrap; }
@@ -62,23 +87,20 @@
   .nav-item.active { background: var(--c-primary); color: white; }
   .sidebar.collapsed .nav-item span { display: none; }
   .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
-  .user-chip { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.05); overflow: hidden; }
+  .user-chip { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.05); overflow: hidden; cursor: pointer;}
   .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--c-accent); color: var(--c-dark); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0; }
   .user-info { overflow: hidden; }
   .user-info .name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .user-info .role { font-size: 10px; color: #9CA3AF; text-transform: uppercase; font-weight: 700; }
-  .main-content { flex: 1; margin-left: var(--sidebar-w); transition: margin-left 0.3s ease; min-height: 100vh; display: flex; flex-direction: column; width: 100%; }
+  .main-content { flex: 1; margin-left: var(--sidebar-w); transition: margin-left 0.3s; min-height: 100vh; display: flex; flex-direction: column; width: 100%; }
   @media (max-width: 1023px) { .main-content { margin-left: 0; } }
   .sidebar.collapsed ~ .main-content { margin-left: 0; }
   @media (min-width: 1024px) { .sidebar.collapsed ~ .main-content { margin-left: 0; } .sidebar:not(.collapsed) ~ .main-content { margin-left: var(--sidebar-w); } }
 
   .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50; flex-wrap: wrap; }
-  @media (min-width: 768px) { .topbar { padding: 12px 24px; } }
   .btn-menu { padding: 8px; border-radius: 8px; color: var(--text); display: grid; place-items: center; }
-  .btn-menu:hover { background: var(--bg); }
   .topbar-center { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
   .live-clock-box { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--bg); border-radius: 10px; border: 1.5px solid var(--border); }
-  .live-clock-box .icon-box { width: 28px; height: 28px; border-radius: 6px; background: var(--c-primary); color: white; display: grid; place-items: center; }
   .clock-time { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
   .clock-date { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 2px; }
   .event-title-chip { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--c-primary); background: var(--primary-light); padding: 6px 12px; border-radius: 10px; max-width: 100%; overflow: hidden; }
@@ -90,20 +112,43 @@
   .container { max-width: 1400px; margin: 0 auto; padding: 16px; flex: 1; width: 100%; }
   @media (min-width: 768px) { .container { padding: 24px; } }
 
+  /* UI ELEMENTS */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; transition: all 0.15s; white-space: nowrap; }
   .btn-primary-sm { background: var(--c-primary); color: white; }
   .btn-primary-sm:hover { background: var(--primary-dark); }
   .btn-accent { background: var(--c-accent); color: var(--c-dark); }
-  .btn-accent:hover { background: var(--accent-dark); }
   .btn-ghost { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
   .btn-ghost:hover { background: var(--border); }
   .btn-danger { background: var(--danger); color: white; }
-
   .page-head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
   @media (min-width: 640px) { .page-head { flex-direction: row; justify-content: space-between; align-items: center; } }
   .page-head h2 { font-size: 22px; }
   .page-head p { color: var(--muted); font-size: 13px; margin-top: 4px; }
 
+  /* DASHBOARD VIEWS */
+  .tabs-nav { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; overflow-x: auto; }
+  .tab-btn { padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); transition: all 0.2s; white-space: nowrap;}
+  .tab-btn.active { background: var(--c-primary); color: white; border-color: var(--c-primary); }
+  
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+  .kpi-card { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border-left: 4px solid var(--c-primary); }
+  .kpi-card .kpi-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .kpi-card .kpi-value { font-size: 24px; font-weight: 800; line-height: 1; }
+  .kpi-card.success { border-left-color: var(--success); }
+  .kpi-card.warning { border-left-color: var(--warning); }
+
+  /* CALENDARIO SIMPLE */
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+  .cal-day { background: var(--surface); min-height: 80px; padding: 6px; display: flex; flex-direction: column; }
+  .cal-day-header { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; text-align: center; padding: 8px 0; background: var(--bg); }
+  .cal-day-num { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .cal-event { font-size: 10px; padding: 2px 4px; border-radius: 4px; background: var(--primary-light); color: var(--c-primary); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;}
+  .cal-event:hover { background: var(--c-primary); color: white; }
+
+  /* EVENTOS AGRUPADOS Y PAGINADOS */
+  .month-group { margin-bottom: 30px; }
+  .month-title { font-size: 16px; font-weight: 800; color: var(--c-dark); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--border); text-transform: capitalize; }
   .event-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
   @media (min-width: 640px) { .event-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 1024px) { .event-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -119,51 +164,12 @@
   .event-card h3 { font-size: 16px; margin-bottom: 8px; }
   .event-card .meta { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 4px; }
   .event-card .items-count { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
-  .event-card .report-link { color: var(--c-primary); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
+  .page-btn { padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
+  .page-btn.active { background: var(--c-primary); color: white; border-color: var(--c-primary); }
+  .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .live-layout { display: grid; grid-template-columns: 1fr; gap: 20px; }
-  @media (min-width: 992px) { .live-layout { grid-template-columns: 1fr 360px; } }
-  .timer-panel { background: var(--surface); border-radius: var(--radius); padding: 24px 16px; box-shadow: var(--shadow); text-align: center; display: flex; flex-direction: column; align-items: center; }
-  @media (min-width: 640px) { .timer-panel { padding: 36px; } }
-  .live-indicator { display: inline-flex; align-items: center; gap: 6px; background: #D1FAE5; color: #065F46; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; margin-bottom: 20px; }
-  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 1.2s infinite; }
-  .timer-display { font-size: 64px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--c-primary); line-height: 1; margin-bottom: 12px; }
-  @media (min-width: 640px) { .timer-display { font-size: 84px; } }
-  .timer-display.over { color: var(--danger); }
-  .current-title { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
-  @media (min-width: 640px) { .current-title { font-size: 22px; } }
-  .current-resp { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
-  .current-scheduled { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--c-primary); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 20px; }
-  .progress-bar { width: 100%; height: 10px; background: var(--border); border-radius: 20px; overflow: hidden; margin-bottom: 8px; }
-  .progress-fill { height: 100%; background: var(--c-primary); border-radius: 20px; transition: width 1s linear, background 0.3s; }
-  .progress-fill.warn { background: var(--warning); }
-  .progress-fill.over { background: var(--danger); }
-  .progress-meta { font-size: 12px; color: var(--muted); font-weight: 500; }
-  .admin-controls { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 400px; }
-  @media (min-width: 640px) { .admin-controls { display: flex; justify-content: center; flex-wrap: wrap; } }
-  .ctrl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; transition: all 0.15s; width: 100%; }
-  @media (min-width: 640px) { .ctrl-btn { width: auto; } }
-  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .ctrl-start { background: var(--success); color: white; }
-  .ctrl-pause { background: var(--warning); color: white; }
-  .ctrl-next { background: var(--c-primary); color: white; }
-  .ctrl-end { background: var(--danger); color: white; grid-column: span 2; }
-  @media (min-width: 640px) { .ctrl-end { grid-column: auto; } }
-  .program-side { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); height: fit-content; max-height: 400px; overflow-y: auto; }
-  @media (min-width: 992px) { .program-side { max-height: calc(100vh - 140px); } }
-  .program-side h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 12px; font-weight: 800; }
-  .item-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; margin-bottom: 6px; transition: background 0.2s; font-size: 13px; }
-  .item-row.pending { opacity: 0.6; }
-  .item-row.done { opacity: 0.5; text-decoration: line-through; }
-  .item-row.active { background: var(--primary-light); border-left: 3px solid var(--c-primary); }
-  .item-icon { width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; display: grid; place-items: center; background: var(--bg); color: var(--muted); }
-  .item-row.active .item-icon { background: var(--c-primary); color: white; }
-  .item-row.done .item-icon { background: var(--success); color: white; }
-  .item-info { flex: 1; min-width: 0; }
-  .item-info strong { display: block; font-size: 13px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .item-info span { font-size: 11px; color: var(--muted); }
-  .item-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
-
+  /* MODALS Y EDITORES (Se mantienen igual) */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 12, 16, 0.7); display: none; place-items: center; z-index: 100; padding: 16px; backdrop-filter: blur(2px); }
   .modal-backdrop.active { display: grid; }
   .modal { background: var(--surface); border-radius: 16px; padding: 20px; width: 100%; max-width: 900px; max-height: 92vh; overflow-y: auto; animation: modalIn 0.25s ease-out; }
@@ -176,191 +182,96 @@
   .form-row { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
   @media (min-width: 640px) { .form-row { grid-template-columns: 1fr 1fr; } }
   .form-group label { font-size: 12px; font-weight: 700; margin-bottom: 6px; display: block; }
-  .form-group input, .form-group select { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; background: var(--bg); }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; background: var(--bg); }
   .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--c-primary); }
-
-  .program-editor-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
-  .program-editor-header h3 { font-size: 22px; margin-bottom: 4px; }
-  .program-editor-header p { color: var(--muted); font-size: 13px; }
-  .program-editor-header .header-actions { display: flex; gap: 8px; }
-  .items-container-full { flex: 1; margin-top: 0; border-top: none; padding-top: 0; }
-  .items-header { display: grid; grid-template-columns: 90px 1fr 130px 1fr 60px 44px; gap: 12px; padding: 10px 16px; background: var(--c-dark); color: white; border-radius: 10px 10px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; align-items: center; }
-  .items-header > div:nth-child(1) { text-align: center; }
-  .items-header > div:nth-child(3) { text-align: center; }
-  .items-header > div:nth-child(5) { text-align: center; }
-  .item-edit-card { background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr; gap: 12px; position: relative; transition: border-color 0.2s; }
-  .item-edit-card:hover { border-color: var(--c-primary); }
-  @media (min-width: 768px) { .item-edit-card { grid-template-columns: 90px 1fr 130px 1fr 60px 44px; align-items: center; gap: 12px; padding: 12px 16px; } }
-  .item-time-summary { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c-primary); color: white; border-radius: 10px; padding: 8px; min-height: 64px; text-align: center; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3); }
-  .item-time-summary .time-range { font-size: 13px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .item-time-summary .duration-label { font-size: 9px; text-transform: uppercase; font-weight: 700; opacity: 0.85; margin-top: 3px; letter-spacing: 0.5px; }
-  @media (min-width: 768px) { .item-time-summary { min-height: 60px; padding: 6px 4px; } .item-time-summary .time-range { font-size: 12px; } }
-  .item-field { display: flex; flex-direction: column; gap: 4px; }
-  .item-field label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-  @media (min-width: 768px) { .item-field label { display: none; } }
-  .item-field input { padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--surface); font-weight: 600; width: 100%; }
-  .duration-input-wrapper { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .duration-input-wrapper input { border: none; background: transparent; padding: 10px 4px 10px 10px; width: 100%; font-weight: 700; text-align: center; }
-  .duration-input-wrapper input:focus { outline: none; }
-  .duration-input-wrapper .unit { padding-right: 10px; font-size: 11px; color: var(--muted); font-weight: 700; }
-  .btn-icon-danger { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--danger); background: var(--surface); border: 1px solid var(--border); justify-self: center; }
-  @media (min-width: 768px) { .btn-icon-danger { width: 36px; height: 36px; border: none; } }
-  .btn-icon-danger:hover { background: #FEE2E2; }
-  .icon-btn-select { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); display: grid; place-items: center; background: var(--surface); color: var(--text); }
-  .icon-btn-select:hover { border-color: var(--c-primary); }
-  .modal-fullscreen .editor-footer { position: sticky; bottom: 0; background: var(--surface); padding: 16px 0; margin-top: auto; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .editor-totals { display: flex; gap: 20px; font-size: 13px; flex-wrap: wrap; }
-  .editor-totals div { display: flex; flex-direction: column; }
-  .editor-totals .lbl { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-  .editor-totals .val { font-size: 16px; font-weight: 800; color: var(--c-primary); }
-  .modal-actions { display: flex; gap: 10px; flex-direction: row; }
-
+  
+  /* ICONOS GRID */
   .icon-picker-modal { position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.5); display: none; place-items: center; padding: 20px; }
   .icon-picker-modal.active { display: grid; }
-  .icon-picker-content { background: var(--surface); border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; }
+  .icon-picker-content { background: var(--surface); border-radius: 16px; padding: 20px; width: 100%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+  .icon-category-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 16px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
   .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (min-width: 640px) { .icon-grid { grid-template-columns: repeat(6, 1fr); } }
   .icon-choice-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); gap: 4px; cursor: pointer; transition: all 0.2s; }
   .icon-choice-btn:hover { border-color: var(--c-primary); background: var(--primary-light); }
   .icon-choice-btn span { font-size: 9px; font-weight: 700; text-align: center; line-height: 1.2; }
 
-  .programs-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 768px) { .programs-grid { grid-template-columns: repeat(2, 1fr); } }
-  .program-card { background: var(--surface); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); border: 1.5px solid var(--border); transition: all 0.2s; }
-  .program-card:hover { border-color: var(--c-primary); box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
-  .program-card h3 { font-size: 16px; margin-bottom: 6px; }
-  .program-card .desc { font-size: 12px; color: var(--muted); margin-bottom: 14px; min-height: 34px; }
-  .program-card .stats { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
-  .program-card .stats span { display: flex; align-items: center; gap: 4px; }
-  .program-card .actions { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 14px; }
+  /* LIVE VIEW Y PROGRAMAS */
+  .live-layout { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 992px) { .live-layout { grid-template-columns: 1fr 360px; } }
+  .timer-panel { background: var(--surface); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .timer-display { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--c-primary); line-height: 1; margin-bottom: 12px; }
+  .timer-display.over { color: var(--danger); }
+  .program-side { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); height: fit-content; max-height: 400px; overflow-y: auto; }
+  .item-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; margin-bottom: 6px; font-size: 13px; }
+  .item-row.pending { opacity: 0.6; }
+  .item-row.done { opacity: 0.5; text-decoration: line-through; }
+  .item-row.active { background: var(--primary-light); border-left: 3px solid var(--c-primary); }
 
-  .report-header { background: var(--c-dark); color: white; border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
-  .report-header h2 { font-size: 22px; margin-bottom: 8px; color: var(--c-accent); }
-  .report-header p { font-size: 14px; opacity: 0.9; }
-  .report-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-  .report-meta div { font-size: 12px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; }
-  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-  @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
-  .kpi-card { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border-left: 4px solid var(--c-primary); }
-  .kpi-card .kpi-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; line-height: 1.2; }
-  .kpi-card .kpi-value { font-size: 22px; font-weight: 800; line-height: 1; }
-  @media (min-width: 640px) { .kpi-card .kpi-value { font-size: 26px; } }
-  .kpi-card .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .kpi-card.success { border-left-color: var(--success); }
-  .kpi-card.warning { border-left-color: var(--warning); }
-  .kpi-card.danger { border-left-color: var(--danger); }
-  .kpi-card.accent { border-left-color: var(--c-accent); }
+  /* TABLAS Y REPORTES */
   .report-table-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; margin-bottom: 20px; }
   .report-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 800px; }
   .report-table th, .report-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
   .report-table th { background: var(--bg); font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 800; }
-  .report-table td.num { font-variant-numeric: tabular-nums; text-align: right; }
-  .report-table .row-num { width: 30px; text-align: center; font-weight: 700; color: var(--muted); }
-  .pill { display: inline-flex; padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 800; }
-  .pill-green { background: #D1FAE5; color: #065F46; }
-  .pill-yellow { background: #FEF3C7; color: #92400E; }
-  .pill-red { background: #FEE2E2; color: #991B1B; }
-  .pill-gray { background: #F3F4F6; color: #4B5563; }
-  .chart-row { display: grid; grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px; font-size: 12px; }
-  @media (min-width: 640px) { .chart-row { grid-template-columns: 200px 1fr 100px; align-items: center; gap: 12px; } }
-  .chart-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chart-bar-track { height: 20px; background: var(--bg); border-radius: 6px; position: relative; overflow: hidden; }
-  .chart-bar-real { background: var(--c-primary); height: 100%; border-radius: 6px; position: absolute; top:0; left:0; }
-  .chart-bar-real.chart-bar-over { background: var(--danger); }
-  .chart-bar-prog { background: rgba(0,0,0,0.1); height: 100%; position: absolute; top:0; left:0; border-radius: 6px; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); margin-bottom: 16px; font-weight: 600; }
-  .chart-legend span { display: flex; align-items: center; gap: 4px; }
-  .swatch { width: 12px; height: 12px; border-radius: 3px; }
-
   .user-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); font-size: 13px; }
   .user-table th, .user-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
-  .user-table th { background: var(--bg); font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 800; }
   .role-select { padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 13px; background: var(--surface); font-weight: 600; }
 
-  .display-mode { position: fixed; inset: 0; background: var(--c-dark); color: white; display: none; flex-direction: column; padding: 20px; z-index: 200; }
-  @media (min-width: 768px) { .display-mode { padding: 60px; } }
-  .display-mode.active { display: flex; }
-  .display-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .display-live { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--success); }
-  .display-clock { font-size: 16px; color: var(--c-light); font-weight: 600; }
-  .display-close { color: var(--c-light); padding: 10px; background: rgba(255,255,255,0.1); border-radius: 50%; }
-  .display-timer { font-size: 80px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; color: var(--c-accent); line-height: 1; margin: 20px 0; }
-  @media (min-width: 768px) { .display-timer { font-size: 180px; margin: 40px 0; } }
-  .display-title { text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 8px; }
-  @media (min-width: 768px) { .display-title { font-size: 42px; margin-bottom: 12px; } }
-  .display-resp { text-align: center; font-size: 16px; color: var(--c-light); opacity: 0.7; margin-bottom: 12px; }
-  @media (min-width: 768px) { .display-resp { font-size: 22px; margin-bottom: 20px; } }
-  .display-scheduled { display: flex; justify-content: center; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; }
-  .display-scheduled-item { background: rgba(255,255,255,0.08); border-radius: 16px; padding: 14px 24px; text-align: center; min-width: 140px; border: 1px solid rgba(255,255,255,0.1); }
-  .display-scheduled-item .label { font-size: 11px; text-transform: uppercase; color: var(--c-light); opacity: 0.6; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; }
-  .display-scheduled-item .value { font-size: 22px; font-weight: 800; color: var(--c-accent); font-variant-numeric: tabular-nums; }
-  @media (min-width: 768px) { .display-scheduled-item .value { font-size: 28px; } .display-scheduled-item { padding: 18px 32px; min-width: 180px; } }
-
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 150%); background: var(--c-dark); color: white; padding: 12px 20px; border-radius: 30px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 1000; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 150%); background: var(--c-dark); color: white; padding: 12px 20px; border-radius: 30px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.3s; z-index: 1000; display: flex; align-items: center; gap: 8px; }
   .toast.show { transform: translate(-50%, 0); }
   .toast.success { background: var(--success); }
   .toast.error { background: var(--danger); }
   .hidden { display: none !important; }
 
+  /* PRINT */
   .print-view { background: white; padding: 40px; max-width: 800px; margin: 0 auto; box-shadow: 0 4px 24px rgba(0,0,0,0.1); border-radius: 8px; }
   .print-header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid var(--c-dark); }
   .print-header h1 { font-size: 24px; color: var(--c-dark); margin-bottom: 8px; }
-  .print-header .subtitle { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
-  .print-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; font-size: 13px; }
-  .print-info div { display: flex; flex-direction: column; }
-  .print-info .label { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
-  .print-info .value { font-weight: 700; }
   .print-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 30px; }
   .print-table th, .print-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
   .print-table th { background: var(--c-dark); color: white; font-size: 10px; text-transform: uppercase; font-weight: 800; }
-  .print-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .print-table td.time-cell { font-variant-numeric: tabular-nums; font-weight: 600; text-align: center; }
-  .print-table td.duration-cell { font-weight: 700; color: var(--c-primary); text-align: center; }
-  .print-config-bar { display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--primary-light); border: 1px solid var(--c-primary); padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-  .print-config-bar label { font-size: 13px; font-weight: 700; color: var(--c-primary); }
-  .print-config-bar input { padding: 8px 12px; border: 1.5px solid var(--c-primary); border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--c-primary); background: white; }
-
   @media print {
     body { background: white; }
     .sidebar, .topbar, .page-head, .no-print { display: none !important; }
     .main-content { margin-left: 0 !important; }
     .container { padding: 0; max-width: 100%; }
     .print-view { box-shadow: none; padding: 0; max-width: 100%; }
-    .report-header { background: white !important; color: black !important; border: 1px solid #ccc; }
-    .report-header h2 { color: black !important; }
-    .report-meta div { background: #f0f0f0 !important; color: black !important; }
-    .print-config-bar { display: none !important; }
   }
 </style>
 </head>
 <body>
 
-<div id="loginView" class="login-wrap">
+<!-- VISTA LOGIN -->
+<div id="loginView" class="login-wrap hidden">
   <div class="login-card">
-    <h1>EventFlow</h1>
+    <img id="loginLogoImg" class="login-logo hidden" src="" alt="Logo" />
+    <h1 id="loginSystemName">EventFlow</h1>
     <p>Gestión de Eventos y Programas</p>
-    <label>Email</label>
+    <label>Correo Electrónico</label>
     <input id="loginEmail" type="email" placeholder="tu@email.com" />
     <label>Contraseña</label>
     <input id="loginPassword" type="password" placeholder="••••••" />
-    <button class="btn-primary" onclick="handleLogin()">Iniciar sesión</button>
-    <div class="demo-hint">
-      <strong>Cuentas demo (password: 1234)</strong>
-      👁 viewer@demo.com · Ver solamente<br/>
-      ✏️ admin@demo.com · Crear y controlar<br/>
-      👑 super@demo.com · Todo + usuarios
+    <button class="btn-primary" onclick="handleLogin()" id="btnLogin">
+      <i data-lucide="log-in" style="width:18px;height:18px;"></i> Ingresar
+    </button>
+    <div style="text-align:center; margin-top:16px;">
+      <a href="#" onclick="resetPassword()" style="font-size:12px; color:var(--muted);">¿Olvidaste tu contraseña?</a>
     </div>
   </div>
 </div>
 
+<!-- VISTA APP -->
 <div id="appView" class="app">
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <div class="brand-icon"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></div>
-      <span>EventFlow</span>
+      <img id="sidebarLogoImg" class="sidebar-logo hidden" src="" alt="Logo" />
+      <div id="sidebarFallbackLogo" class="brand-icon"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></div>
+      <span id="sidebarSystemName">EventFlow</span>
     </div>
     <nav class="sidebar-nav">
       <div class="nav-item active" id="navDashboard" onclick="navigate('dashboard')">
-        <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i><span>Eventos</span>
+        <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i><span>Dashboard</span>
       </div>
       <div class="nav-item" id="navPrograms" onclick="navigate('programs')">
         <i data-lucide="folder-open" style="width:18px;height:18px;"></i><span>Programas</span>
@@ -372,279 +283,305 @@
         <i data-lucide="printer" style="width:18px;height:18px;"></i><span>Imprimir</span>
       </div>
       <div class="nav-item hidden" id="navUsers" onclick="navigate('users')">
-        <i data-lucide="shield" style="width:18px;height:18px;"></i><span>Usuarios</span>
+        <i data-lucide="users" style="width:18px;height:18px;"></i><span>Usuarios</span>
+      </div>
+      <div class="nav-item hidden" id="navSettings" onclick="navigate('settings')">
+        <i data-lucide="settings" style="width:18px;height:18px;"></i><span>Personalización</span>
       </div>
     </nav>
     <div class="sidebar-footer">
-      <div class="user-chip">
+      <div class="user-chip" onclick="logout()">
         <div class="avatar" id="userAvatar">?</div>
         <div class="user-info">
           <div class="name" id="userName">—</div>
           <div class="role" id="userRole">—</div>
         </div>
+        <i data-lucide="log-out" style="width:16px;height:16px;margin-left:auto; color:#9CA3AF;"></i>
       </div>
     </div>
   </aside>
 
   <div class="main-content">
     <div class="topbar">
-      <button class="btn-menu" onclick="toggleSidebar()"><i data-lucide="menu" style="width:22px;height:22px;"></i></button>
+      <button class="btn-menu" onclick="document.getElementById('sidebar').classList.toggle('collapsed')"><i data-lucide="menu" style="width:22px;height:22px;"></i></button>
       <div class="topbar-center">
         <div class="live-clock-box">
-          <div class="icon-box"><i data-lucide="clock" style="width:14px;height:14px;"></i></div>
+          <i data-lucide="clock" style="width:16px;height:16px;color:var(--c-primary);"></i>
           <div>
-            <div class="clock-time" id="liveClockTime">--:--:--</div>
+            <div class="clock-time" id="liveClockTime">--:--</div>
             <div class="clock-date" id="liveClockDate">—</div>
           </div>
         </div>
         <div class="event-title-chip hidden" id="eventTitleChip">
-          <i data-lucide="calendar-days" style="width:14px;height:14px;flex-shrink:0;"></i>
+          <i data-lucide="calendar-days" style="width:14px;height:14px;"></i>
           <span id="eventTitleText">—</span>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <button class="btn-logout" onclick="logout()" title="Cerrar sesión"><i data-lucide="log-out" style="width:18px;height:18px;"></i></button>
       </div>
     </div>
 
     <div class="container">
+      
+      <!-- DASHBOARD PRINCIPAL -->
       <div id="dashboardView">
         <div class="page-head">
-          <div><h2>Eventos</h2><p>Selecciona un evento para ver su programa en vivo</p></div>
+          <div><h2>Panel de Control</h2><p>Resumen de actividades</p></div>
           <button class="btn btn-primary-sm" id="btnNewEvent" onclick="openEventFromTemplate()"><i data-lucide="plus" style="width:16px;height:16px;"></i> Nuevo evento</button>
         </div>
-        <div class="event-grid" id="eventGrid"></div>
+        
+        <div class="tabs-nav">
+          <button class="tab-btn active" onclick="switchDashTab('events')" id="tabDashEvents">Eventos</button>
+          <button class="tab-btn" onclick="switchDashTab('calendar')" id="tabDashCal">Calendario</button>
+          <button class="tab-btn" onclick="switchDashTab('kpis')" id="tabDashKpis">Estadísticas</button>
+        </div>
+
+        <!-- Tab Eventos -->
+        <div id="dashEvents">
+          <div id="eventsListContainer"></div>
+          <div class="pagination" id="eventsPagination"></div>
+        </div>
+
+        <!-- Tab Calendario -->
+        <div id="dashCalendar" class="hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <button class="btn btn-ghost" onclick="changeMonth(-1)"><i data-lucide="chevron-left"></i></button>
+            <h3 id="calMonthTitle" style="font-size:18px; text-transform:capitalize;"></h3>
+            <button class="btn btn-ghost" onclick="changeMonth(1)"><i data-lucide="chevron-right"></i></button>
+          </div>
+          <div class="calendar-grid" id="calendarGrid">
+            <!-- Se llena con JS -->
+          </div>
+        </div>
+
+        <!-- Tab KPIs -->
+        <div id="dashKpis" class="hidden">
+          <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="kpi-card"><div class="kpi-label">Total Eventos</div><div class="kpi-value" id="kpiTotalEvents">0</div></div>
+            <div class="kpi-card success"><div class="kpi-label">Eventos Finalizados</div><div class="kpi-value" id="kpiFinishedEvents">0</div></div>
+            <div class="kpi-card warning"><div class="kpi-label">Tiempo Total Ejecutado</div><div class="kpi-value" id="kpiTotalTime" style="font-size:18px;">0h</div></div>
+            <div class="kpi-card"><div class="kpi-label">Puntos Ejecutados</div><div class="kpi-value" id="kpiTotalItems">0</div></div>
+          </div>
+        </div>
       </div>
 
+      <!-- PROGRAMAS -->
       <div id="programsView" class="hidden">
         <div class="page-head">
-          <div><h2>Programas</h2><p>Crea y gestiona los programas que luego asignarás a eventos</p></div>
+          <div><h2>Programas</h2><p>Plantillas de eventos</p></div>
           <button class="btn btn-primary-sm" onclick="openProgramEditor()"><i data-lucide="plus" style="width:16px;height:16px;"></i> Nuevo programa</button>
         </div>
-        <div class="programs-grid" id="programsGrid"></div>
+        <div class="event-grid" id="programsGrid"></div>
       </div>
 
+      <!-- LIVE VIEW -->
       <div id="liveView" class="hidden">
         <div class="page-head">
           <button class="btn btn-ghost" onclick="navigate('dashboard')"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Volver</button>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="liveViewActions">
-            <button class="btn btn-accent" onclick="openReport(currentEventId)"><i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i> Reporte</button>
-            <button class="btn btn-ghost" onclick="openPrintView(currentEventId)"><i data-lucide="printer" style="width:16px;height:16px;"></i> Ver / Imprimir</button>
-            <button class="btn btn-ghost" onclick="enterDisplayMode()"><i data-lucide="monitor-play" style="width:16px;height:16px;"></i> Proyectar</button>
+          <div style="display:flex; gap:8px;" id="liveViewActions">
+            <button class="btn btn-accent" onclick="openReport(currentEventId)"><i data-lucide="bar-chart-3"></i> Reporte</button>
+            <button class="btn btn-ghost" onclick="openPrintView(currentEventId)"><i data-lucide="printer"></i> Imprimir</button>
           </div>
         </div>
         <div class="live-layout">
           <div class="timer-panel">
-            <div class="live-indicator" id="liveIndicator" style="display:none;"><span class="live-dot"></span> EN VIVO</div>
+            <div class="live-indicator" id="liveIndicator" style="display:none; background:#D1FAE5; color:#065F46; padding:6px 12px; border-radius:20px; font-weight:800; font-size:11px; margin-bottom:20px;"><span class="live-dot" style="display:inline-block; width:8px; height:8px; background:var(--success); border-radius:50%; margin-right:6px; animation:pulse 1.2s infinite;"></span> EN VIVO</div>
             <div id="idleMsg" style="padding: 30px 0; text-align:center;">
-              <i data-lucide="timer-off" style="width:40px;height:40px;color:var(--muted);margin-bottom:12px;"></i>
-              <h3 style="margin-bottom:6px; font-size:18px;">Evento no iniciado</h3>
+              <h3 style="margin-bottom:6px;">Evento no iniciado</h3>
               <p style="color:var(--muted); font-size:13px;" id="idleHint">Presiona "Iniciar" para comenzar</p>
             </div>
             <div id="timerContent" class="hidden" style="width:100%;">
               <div class="timer-display" id="timerDisplay">00:00:00</div>
               <div class="current-title" id="currentTitle">—</div>
-              <div class="current-resp" id="currentResp">—</div>
-              <div class="current-scheduled" id="currentScheduled" style="display:none;">
-                <i data-lucide="clock" style="width:12px;height:12px;"></i><span id="currentScheduledText">—</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+              <div class="current-resp" id="currentResp" style="color:var(--muted); font-size:13px; margin-bottom:8px;">—</div>
+              <div class="progress-bar" style="height:10px; background:var(--border); border-radius:20px; overflow:hidden; margin-bottom:8px;"><div class="progress-fill" id="progressFill" style="height:100%; background:var(--c-primary); width:0%;"></div></div>
               <div class="progress-meta" id="progressMeta">—</div>
             </div>
-            <div class="admin-controls" id="adminControls">
-              <button class="ctrl-btn ctrl-start" id="btnStart" onclick="startItem()"><i data-lucide="play" style="width:18px;height:18px;"></i> Iniciar</button>
-              <button class="ctrl-btn ctrl-pause hidden" id="btnPause" onclick="togglePause()"><i data-lucide="pause" style="width:18px;height:18px;"></i> Pausar</button>
-              <button class="ctrl-btn ctrl-next" id="btnNext" onclick="nextItem()" disabled><i data-lucide="skip-forward" style="width:18px;height:18px;"></i> Siguiente</button>
-              <button class="ctrl-btn ctrl-end" id="btnEnd" onclick="endEvent()" disabled><i data-lucide="square" style="width:18px;height:18px;"></i> Finalizar</button>
+            <div class="admin-controls" id="adminControls" style="margin-top:24px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn btn-primary-sm" id="btnStart" onclick="startItem()" style="background:var(--success);"><i data-lucide="play"></i> Iniciar</button>
+              <button class="btn btn-ghost hidden" id="btnPause" onclick="togglePause()" style="background:var(--warning); color:white;"><i data-lucide="pause"></i> Pausar</button>
+              <button class="btn btn-ghost" id="btnNext" onclick="nextItem()" disabled><i data-lucide="skip-forward"></i> Siguiente</button>
+              <button class="btn btn-danger" id="btnEnd" onclick="endEvent()" disabled><i data-lucide="square"></i> Finalizar</button>
             </div>
           </div>
           <div class="program-side">
-            <h4>Programa</h4>
+            <h4 style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:12px;">Programa</h4>
             <div id="programList"></div>
           </div>
         </div>
       </div>
 
+      <!-- REPORTES -->
       <div id="reportView" class="hidden">
         <div class="page-head">
-          <div><h2>Reportes</h2><p>Selecciona un evento para ver su reporte</p></div>
+          <div><h2>Reportes</h2><p>Historial de ejecución</p></div>
           <div style="display:flex; gap:8px;" id="reportActions"></div>
         </div>
         <div id="reportContent"></div>
       </div>
 
+      <!-- IMPRIMIR -->
       <div id="printView" class="hidden">
         <div class="page-head no-print">
-          <div><h2>Imprimir Programa</h2><p>Vista previa del programa para aprobación</p></div>
+          <div><h2>Imprimir</h2><p>Vista previa para aprobación</p></div>
           <div style="display:flex; gap:8px;" id="printActions"></div>
         </div>
         <div id="printContent"></div>
       </div>
 
+      <!-- USUARIOS -->
       <div id="usersView" class="hidden">
-        <div class="page-head"><div><h2>Usuarios</h2><p>Gestiona los roles del sistema</p></div></div>
+        <div class="page-head">
+          <div><h2>Usuarios</h2><p>Gestiona quién tiene acceso al sistema</p></div>
+          <button class="btn btn-primary-sm" onclick="openNewUserModal()"><i data-lucide="user-plus" style="width:16px;height:16px;"></i> Nuevo Usuario</button>
+        </div>
         <div class="report-table-wrap">
           <table class="user-table">
-            <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Acciones</th></tr></thead>
             <tbody id="userTableBody"></tbody>
           </table>
         </div>
       </div>
+
+      <!-- CONFIGURACIÓN / PERSONALIZACIÓN -->
+      <div id="settingsView" class="hidden">
+        <div class="page-head">
+          <div><h2>Personalización</h2><p>Configura la apariencia del sistema</p></div>
+        </div>
+        <div class="modal" style="position:relative; max-width:600px; margin:0 auto;">
+          <div class="form-group" style="margin-bottom:16px;">
+            <label>Nombre del Sistema</label>
+            <input id="setSystemName" type="text" placeholder="Ej. EventFlow Pro" />
+          </div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label>URL del Logo (Login y Sidebar)</label>
+            <input id="setLogoUrl" type="url" placeholder="https://ejemplo.com/logo.png" />
+            <p style="font-size:11px; color:var(--muted); margin-top:4px;">Sube tu imagen a un servicio como Imgur o Postimages y pega el enlace directo.</p>
+          </div>
+          <div class="form-group" style="margin-bottom:24px;">
+            <label>URL del Favicon (Icono de la pestaña)</label>
+            <input id="setFaviconUrl" type="url" placeholder="https://ejemplo.com/favicon.png" />
+          </div>
+          <button class="btn btn-primary-sm" onclick="saveSettings()" style="width:100%;">Guardar Cambios</button>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
 
+<!-- MODALES -->
+
+<!-- Modal Evento desde Plantilla -->
 <div class="modal-backdrop" id="eventFromTemplateModal">
   <div class="modal">
     <h3>Nuevo evento desde programa</h3>
-    <p class="sub">Selecciona el programa que quieres instanciar como evento</p>
+    <p class="sub">Selecciona el programa que quieres instanciar</p>
     <div class="form-group" style="margin-bottom:16px;">
       <label>Programa plantilla</label>
       <select id="templateSelect" onchange="updateNewEventName()"></select>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Nombre del evento</label><input id="newEventName" placeholder="Ej. I Conferencia de Matrimonios" /></div>
+      <div class="form-group"><label>Nombre del evento</label><input id="newEventName" /></div>
       <div class="form-group"><label>Fecha</label><input id="newEventDate" type="date" /></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Hora de inicio del evento</label><input id="newEventStartTime" type="time" value="19:00" /></div>
-      <div class="form-group"><label>Lugar</label><input id="newEventLocation" placeholder="Ej. Iglesia Central" /></div>
+      <div class="form-group"><label>Hora de inicio</label><input id="newEventStartTime" type="time" value="19:00" /></div>
+      <div class="form-group"><label>Lugar</label><input id="newEventLocation" /></div>
     </div>
-    <div class="modal-actions" style="margin-top:24px;">
-      <button class="btn btn-ghost" onclick="closeTemplateModal()">Cancelar</button>
-      <button class="btn btn-primary-sm" onclick="createEventFromTemplate()"><i data-lucide="check" style="width:16px;height:16px;"></i> Crear evento</button>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:24px;">
+      <button class="btn btn-ghost" onclick="document.getElementById('eventFromTemplateModal').classList.remove('active')">Cancelar</button>
+      <button class="btn btn-primary-sm" onclick="createEventFromTemplate()">Crear evento</button>
     </div>
   </div>
 </div>
 
+<!-- Modal Editor Programa -->
 <div class="modal-backdrop" id="programEditorModal" style="padding:0;">
   <div class="modal-fullscreen">
-    <div class="program-editor-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--border);">
       <div>
-        <h3 id="programEditorTitle">Nuevo programa</h3>
-        <p>Define los puntos con duración. Las horas de inicio y fin se calculan automáticamente.</p>
+        <h3 id="programEditorTitle">Editar programa</h3>
+        <p>Las horas se calculan automáticamente</p>
       </div>
-      <div class="header-actions">
-        <button class="btn btn-ghost" onclick="closeProgramEditor()">Cancelar</button>
-        <button class="btn btn-primary-sm" onclick="saveProgram()"><i data-lucide="save" style="width:16px;height:16px;"></i> Guardar programa</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost" onclick="document.getElementById('programEditorModal').classList.remove('active')">Cancelar</button>
+        <button class="btn btn-primary-sm" onclick="saveProgram()">Guardar programa</button>
       </div>
     </div>
     <div class="form-row" style="grid-template-columns: 2fr 1fr;">
-      <div class="form-group"><label>Nombre del programa</label><input id="progName" placeholder="Ej. Programa Conferencia Matrimonios" /></div>
-      <div class="form-group"><label>Hora de inicio del primer punto</label><input id="progStartTime" type="time" value="19:00" onchange="updateProgramTimes()" /></div>
+      <div class="form-group"><label>Nombre del programa</label><input id="progName" /></div>
+      <div class="form-group"><label>Hora de inicio</label><input id="progStartTime" type="time" value="19:00" onchange="renderProgramEditorItems()" /></div>
     </div>
-    <div class="items-container-full">
-      <div class="items-header">
+    <div style="flex:1;">
+      <div style="display:grid; grid-template-columns: 90px 1fr 130px 1fr 60px 44px; gap:12px; padding:10px 16px; background:var(--c-dark); color:white; border-radius:10px 10px 0 0; font-size:11px; font-weight:700; text-transform:uppercase;">
         <div>Horario</div><div>Punto</div><div>Duración</div><div>Responsable</div><div>Icono</div><div></div>
       </div>
       <div id="programItemsEditor"></div>
-      <button class="btn btn-ghost" onclick="addProgramItem()" style="margin-top:12px; border-style:dashed; width:100%;">
-        <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Agregar punto al programa
-      </button>
+      <button class="btn btn-ghost" onclick="addProgramItem()" style="margin-top:12px; border-style:dashed; width:100%;"><i data-lucide="plus-circle"></i> Agregar punto</button>
     </div>
-    <div class="editor-footer">
-      <div class="editor-totals">
-        <div><span class="lbl">Total de puntos</span><span class="val" id="progTotalItems">0</span></div>
-        <div><span class="lbl">Duración total</span><span class="val" id="progTotalDuration">0 min</span></div>
-        <div><span class="lbl">Inicio del programa</span><span class="val" id="progStartDisplay">—</span></div>
-        <div><span class="lbl">Fin del programa</span><span class="val" id="progEndDisplay">—</span></div>
-      </div>
+    <div style="position:sticky; bottom:0; background:var(--surface); padding:16px 0; border-top:1px solid var(--border); display:flex; gap:20px; flex-wrap:wrap;">
+      <div><span style="font-size:10px; color:var(--muted); font-weight:700;">TOTAL PUNTOS</span><div style="font-size:16px; font-weight:800; color:var(--c-primary);" id="progTotalItems">0</div></div>
+      <div><span style="font-size:10px; color:var(--muted); font-weight:700;">DURACIÓN</span><div style="font-size:16px; font-weight:800; color:var(--c-primary);" id="progTotalDuration">0 min</div></div>
+      <div><span style="font-size:10px; color:var(--muted); font-weight:700;">INICIO</span><div style="font-size:16px; font-weight:800; color:var(--c-primary);" id="progStartDisplay">—</div></div>
+      <div><span style="font-size:10px; color:var(--muted); font-weight:700;">FIN</span><div style="font-size:16px; font-weight:800; color:var(--c-primary);" id="progEndDisplay">—</div></div>
     </div>
   </div>
 </div>
 
+<!-- Modal Nuevo Usuario -->
+<div class="modal-backdrop" id="newUserModal">
+  <div class="modal" style="max-width:400px;">
+    <h3>Crear Nuevo Usuario</h3>
+    <p class="sub">El usuario podrá iniciar sesión inmediatamente</p>
+    <div class="form-group" style="margin-bottom:12px;"><label>Nombre completo</label><input id="newUserName" /></div>
+    <div class="form-group" style="margin-bottom:12px;"><label>Correo Electrónico</label><input id="newUserEmail" type="email" /></div>
+    <div class="form-group" style="margin-bottom:12px;"><label>Contraseña (mín. 6 caracteres)</label><input id="newUserPassword" type="password" /></div>
+    <div class="form-group" style="margin-bottom:20px;">
+      <label>Rol</label>
+      <select id="newUserRole">
+        <option value="VIEWER">Viewer (Solo ver)</option>
+        <option value="ADMIN">Admin (Controlar eventos)</option>
+      </select>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-ghost" onclick="document.getElementById('newUserModal').classList.remove('active')">Cancelar</button>
+      <button class="btn btn-primary-sm" onclick="createNewUser()">Crear Usuario</button>
+    </div>
+  </div>
+</div>
+
+<!-- Icon Picker -->
 <div class="icon-picker-modal" id="iconPickerModal">
   <div class="icon-picker-content">
     <h4 style="margin-bottom:12px; text-align:center;">Selecciona un icono</h4>
-    <div class="icon-grid" id="iconGrid"></div>
-    <div class="modal-actions" style="margin-top:16px; justify-content:center;">
-      <button class="btn btn-ghost" onclick="closeIconPicker()">Cancelar</button>
+    <div id="iconPickerGridContainer"></div>
+    <div style="margin-top:20px; text-align:center;">
+      <button class="btn btn-ghost" onclick="document.getElementById('iconPickerModal').classList.remove('active')">Cerrar</button>
     </div>
-  </div>
-</div>
-
-<div class="display-mode" id="displayMode">
-  <div class="display-top">
-    <div class="display-live"><span class="live-dot"></span> EN VIVO</div>
-    <div style="display:flex; align-items:center; gap:16px;">
-      <div class="display-clock" id="displayClock">--:--:--</div>
-      <button class="display-close" onclick="exitDisplayMode()"><i data-lucide="x" style="width:24px;height:24px;"></i></button>
-    </div>
-  </div>
-  <div class="display-timer" id="displayTimer">00:00:00</div>
-  <div class="display-title" id="displayTitle">—</div>
-  <div class="display-resp" id="displayResp">—</div>
-  <div class="display-scheduled" id="displayScheduled">
-    <div class="display-scheduled-item"><div class="label">Tiempo asignado</div><div class="value" id="displayAssigned">—</div></div>
-    <div class="display-scheduled-item"><div class="label">Hora programada</div><div class="value" id="displayScheduledTime">—</div></div>
-    <div class="display-scheduled-item"><div class="label">Restante</div><div class="value" id="displayRemaining">—</div></div>
-  </div>
-  <div style="max-width:900px; margin:0 auto 20px; width:100%;">
-    <div class="progress-bar" style="height:12px; background:rgba(255,255,255,0.1);"><div class="progress-fill" id="displayProgress" style="background:var(--c-accent);"></div></div>
-  </div>
-  <div class="display-next" id="displayNext" style="display:none; text-align:center; margin-top:auto; padding-top:20px; border-top:1px solid rgba(255,255,255,0.1);">
-    <p style="color:var(--c-light); opacity:0.6; font-size:12px; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">Siguiente</p>
-    <h3 id="displayNextTitle" style="font-size:20px; color:var(--c-accent);">—</h3>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-const ICONOS_CATALOGO = [
-  { id: 'door-open', label: 'Bienvenida' },
-  { id: 'heart-handshake', label: 'Pacto' },
-  { id: 'music', label: 'Música' },
-  { id: 'users', label: 'Invitados' },
-  { id: 'play-circle', label: 'Video' },
-  { id: 'book-open', label: 'Enseñanza' },
-  { id: 'heart', label: 'Amor' },
-  { id: 'hand-heart', label: 'Oración' },
-  { id: 'wine', label: 'Cóctel' },
-  { id: 'mic', label: 'Podcast' },
-  { id: 'camera', label: 'Fotos' },
-  { id: 'tree-deciduous', label: 'Árbol' },
-  { id: 'calendar', label: 'Evento' },
-  { id: 'circle', label: 'Otro' }
-];
+/* =========================================
+   CATÁLOGO DE ICONOS (AMPLIADO)
+   ========================================= */
+const ICONOS_CATALOGO = {
+  "Eventos y Fe": ['heart', 'heart-handshake', 'calendar', 'calendar-days', 'clock', 'star', 'award', 'gift', 'party-popper', 'sparkles'],
+  "Música y Audio": ['music', 'mic', 'headphones', 'speaker', 'radio', 'video', 'play-circle', 'film', 'podcast'],
+  "Personas": ['users', 'user', 'user-plus', 'user-check', 'smile', 'baby', 'crown', 'handshake'],
+  "Religioso": ['book-open', 'book', 'church', 'cross', 'hand-heart', 'flame', 'sun'],
+  "Comida y Bebida": ['wine', 'coffee', 'utensils', 'cake', 'beer', 'pizza'],
+  "Acciones": ['play', 'pause', 'square', 'skip-forward', 'check-circle', 'x-circle', 'alert-circle', 'info', 'help-circle'],
+  "Objetos": ['camera', 'image', 'map-pin', 'home', 'briefcase', 'shopping-bag', 'ticket'],
+  "Naturaleza": ['tree-deciduous', 'flower', 'leaf', 'cloud', 'sun', 'moon', 'zap'],
+  "Interfaz": ['layout-dashboard', 'folder-open', 'bar-chart-3', 'printer', 'settings', 'shield', 'lock', 'key', 'search', 'bell', 'megaphone']
+};
 
-const DB_KEY = 'eventflow_db_v6';
-const SESSION_KEY = 'eventflow_session_v6';
-
-function loadDB() {
-  const raw = localStorage.getItem(DB_KEY);
-  if (raw) return JSON.parse(raw);
-  const seed = {
-    users: [
-      { id: 'u1', name: 'Vista Espectador', email: 'viewer@demo.com', password: '1234', role: 'VIEWER' },
-      { id: 'u2', name: 'Admin Programa',  email: 'admin@demo.com',  password: '1234', role: 'ADMIN' },
-      { id: 'u3', name: 'Super Admin',     email: 'super@demo.com',  password: '1234', role: 'SUPER_ADMIN' },
-    ],
-    programs: [
-      {
-        id: 'p1',
-        name: 'Conferencia de Matrimonios',
-        description: 'Programa para conferencia de matrimonios con actividades y tiempos predefinidos.',
-        items: [
-          { id: 'pi1', title: 'La previa - Bienvenida', durationMin: 30, responsible: 'P. Bladimir y equipo', icon: 'door-open' },
-          { id: 'pi2', title: 'Bienvenida matrimonial', durationMin: 5, responsible: 'Pastor Armando y Estafani', icon: 'heart-handshake' },
-          { id: 'pi3', title: 'Cuarteto', durationMin: 20, responsible: 'Francisco Romero', icon: 'music' },
-          { id: 'pi4', title: 'Presentación de invitados', durationMin: 5, responsible: 'Pastor Jhonson y Marcela', icon: 'users' },
-          { id: 'pi5', title: 'Video', durationMin: 5, responsible: 'HTV / Sonido', icon: 'play-circle' },
-          { id: 'pi6', title: 'Enseñanza - Matrimonio Barroco', durationMin: 65, responsible: 'Invitados', icon: 'book-open' },
-          { id: 'pi7', title: 'Acto profético - Pacto', durationMin: 15, responsible: 'Cuerpo pastoral', icon: 'heart' },
-          { id: 'pi8', title: 'Oración', durationMin: 10, responsible: 'Cuerpo pastoral', icon: 'hand-heart' },
-          { id: 'pi9', title: 'Cóctel', durationMin: 25, responsible: 'Protocolo', icon: 'wine' },
-        ]
-      }
-    ],
-    events: []
-  };
-  localStorage.setItem(DB_KEY, JSON.stringify(seed));
-  return seed;
-}
-
-let db = loadDB();
+/* =========================================
+   ESTADO GLOBAL Y VARIABLES
+   ========================================= */
+let db = { users: [], programs: [], events: [], settings: {} };
 let currentUser = null;
 let currentEventId = null;
 let currentReportEventId = null;
@@ -656,8 +593,87 @@ let activeIconPickerContext = null;
 let tempProgramItems = [];
 let printProgramStartTime = '19:00';
 
-function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+// Paginación y Calendario
+let currentPage = 1;
+const ITEMS_PER_PAGE = 10;
+let calendarDate = new Date();
 
+/* =========================================
+   FIREBASE Y SINCRONIZACIÓN
+   ========================================= */
+let authInitialized = false;
+
+function initApp() {
+  if (!window.firebaseReady) { setTimeout(initApp, 300); return; }
+  
+  // 1. Escuchar cambios en la Base de Datos (Tiempo Real)
+  const docRef = window.fb.doc(window.fb.db, 'eventflow', 'global_state');
+  window.fb.onSnapshot(docRef, (docSnap) => {
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      if (JSON.stringify(db) !== JSON.stringify(data)) {
+        db = data;
+        applySettings(); // Actualizar logos y nombre
+        if (currentView === 'dashboard') renderDashboard();
+        if (currentView === 'programs') renderPrograms();
+        if (currentView === 'live') { renderProgramList(); renderLiveState(); }
+        if (currentView === 'users') renderUsersView();
+        if (currentView === 'settings') loadSettingsForm();
+      }
+    } else {
+      // Primera vez que se ejecuta: Crear datos iniciales
+      seedInitialData();
+    }
+  });
+
+  // 2. Escuchar estado de Autenticación
+  window.fb.onAuthStateChanged(window.fb.auth, (user) => {
+    if (user) {
+      // Usuario logueado
+      const userData = db.users.find(u => u.email === user.email);
+      if (userData) {
+        currentUser = userData;
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.add('active');
+        updateUIRole();
+        startClock();
+        if (!authInitialized) { navigate('dashboard'); authInitialized = true; }
+      } else {
+        // Usuario logueado en Auth pero no en la base de datos (raro)
+        window.fb.signOut(window.fb.auth);
+        toast('Usuario no registrado en la base de datos', 'error');
+      }
+    } else {
+      // No hay usuario
+      currentUser = null;
+      document.getElementById('appView').classList.remove('active');
+      document.getElementById('loginView').classList.remove('hidden');
+      authInitialized = false;
+    }
+  });
+}
+
+// Datos iniciales (Solo se ejecuta una vez)
+function seedInitialData() {
+  db = {
+    settings: { systemName: 'EventFlow Pro', logoUrl: '', faviconUrl: '' },
+    users: [
+      { id: 'u1', name: 'Super Admin', email: 'super@demo.com', role: 'SUPER_ADMIN' }
+    ],
+    programs: [], events: []
+  };
+  saveDB();
+}
+
+function saveDB() {
+  if (!window.firebaseReady) return;
+  const docRef = window.fb.doc(window.fb.db, 'eventflow', 'global_state');
+  window.fb.setDoc(docRef, db).catch(err => console.error(err));
+}
+
+/* =========================================
+   UTILIDADES GENERALES
+   ========================================= */
 function toast(msg, type = '') {
   const el = document.getElementById('toast');
   el.innerHTML = (type === 'success' ? '<i data-lucide="check-circle" style="width:16px;height:16px;"></i>' : type === 'error' ? '<i data-lucide="alert-circle" style="width:16px;height:16px;"></i>' : '') + msg;
@@ -671,21 +687,15 @@ function fmtDate(d) { return new Date(d + 'T00:00:00').toLocaleDateString('es-ES
 function timeToMinutes(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
 function minutesToTime(min) {
   min = ((min % 1440) + 1440) % 1440;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 }
 function fmtDuration(seconds) {
   if (seconds < 0) seconds = 0;
-  const hh = String(Math.floor(seconds / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-  const ss = String(seconds % 60).padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
+  return `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 function fmtMin(min) {
   if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
+  const h = Math.floor(min / 60); const m = min % 60;
   return m === 0 ? `${h}h` : `${h}h ${m}min`;
 }
 function canEdit() { return currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN'); }
@@ -694,140 +704,425 @@ function startClock() {
   if (clockInterval) clearInterval(clockInterval);
   const update = () => {
     const now = new Date();
-    const timeStr = now.toLocaleTimeString('es-ES', { hour12: false });
-    const dateStr = now.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-    const t1 = document.getElementById('liveClockTime');
-    const d1 = document.getElementById('liveClockDate');
-    const dc = document.getElementById('displayClock');
-    if (t1) t1.textContent = timeStr;
-    if (d1) d1.textContent = dateStr;
-    if (dc) dc.textContent = timeStr;
+    document.getElementById('liveClockTime').textContent = now.toLocaleTimeString('es-ES', { hour12: false });
+    document.getElementById('liveClockDate').textContent = now.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
   };
-  update();
-  clockInterval = setInterval(update, 1000);
+  update(); clockInterval = setInterval(update, 1000);
 }
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('collapsed');
-}
-
-function navigate(view) {
-  currentView = view;
-  ['Dashboard', 'Programs', 'Report', 'Print', 'Users'].forEach(v => {
-    document.getElementById('nav' + v)?.classList.remove('active');
-  });
-  const mapNav = { dashboard: 'Dashboard', programs: 'Programs', report: 'Report', print: 'Print', users: 'Users', live: 'Dashboard' };
-  document.getElementById('nav' + mapNav[view])?.classList.add('active');
-
-  ['dashboardView', 'programsView', 'liveView', 'reportView', 'printView', 'usersView'].forEach(v => {
-    document.getElementById(v).classList.add('hidden');
-  });
-  const map = { dashboard: 'dashboardView', programs: 'programsView', live: 'liveView', report: 'reportView', print: 'printView', users: 'usersView' };
-  document.getElementById(map[view]).classList.remove('hidden');
-
-  const chip = document.getElementById('eventTitleChip');
-  if (view === 'live' || view === 'report' || view === 'print') {
-    const ev = db.events.find(e => e.id === currentEventId);
-    if (ev) {
-      chip.classList.remove('hidden');
-      document.getElementById('eventTitleText').textContent = ev.name;
-    } else {
-      chip.classList.add('hidden');
-    }
-  } else {
-    chip.classList.add('hidden');
-  }
-
-  if (view === 'dashboard') renderDashboard();
-  if (view === 'programs') renderPrograms();
-  if (view === 'users') renderUsersView();
-  if (view === 'report') renderReportList();
-  if (view === 'print') renderPrintList();
-
-  if (window.innerWidth < 1024) {
-    document.getElementById('sidebar').classList.add('collapsed');
-  }
-}
-
-function handleLogin() {
+/* =========================================
+   AUTENTICACIÓN Y LOGIN
+   ========================================= */
+async function handleLogin() {
   const email = document.getElementById('loginEmail').value.trim();
   const pwd = document.getElementById('loginPassword').value;
-  const user = db.users.find(u => u.email === email && u.password === pwd);
-  if (!user) { toast('Credenciales incorrectas', 'error'); return; }
-  currentUser = user;
-  localStorage.setItem(SESSION_KEY, user.id);
-  enterApp();
+  const btn = document.getElementById('btnLogin');
+  
+  if (!email || !pwd) { toast('Completa todos los campos', 'error'); return; }
+  
+  btn.disabled = true;
+  btn.innerHTML = 'Ingresando...';
+
+  try {
+    await window.fb.signInWithEmailAndPassword(window.fb.auth, email, pwd);
+    toast('Bienvenido', 'success');
+  } catch (error) {
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+      toast('Correo o contraseña incorrectos', 'error');
+    } else {
+      toast('Error: ' + error.message, 'error');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="log-in" style="width:18px;height:18px;"></i> Ingresar';
+  }
 }
 
-function logout() {
-  currentUser = null;
-  localStorage.removeItem(SESSION_KEY);
-  stopAllTimers();
-  document.getElementById('appView').classList.remove('active');
-  document.getElementById('loginView').style.display = 'grid';
+async function logout() {
+  await window.fb.signOut(window.fb.auth);
+  toast('Sesión cerrada');
 }
 
-function enterApp() {
-  document.getElementById('loginView').style.display = 'none';
-  document.getElementById('appView').classList.add('active');
+async function resetPassword() {
+  const email = document.getElementById('loginEmail').value.trim();
+  if (!email) { toast('Escribe tu correo primero', 'error'); return; }
+  try {
+    await window.fb.sendPasswordResetEmail(window.fb.auth, email);
+    toast('Correo de recuperación enviado', 'success');
+  } catch (e) {
+    toast('Error al enviar correo', 'error');
+  }
+}
+
+/* =========================================
+   UI Y NAVEGACIÓN
+   ========================================= */
+function updateUIRole() {
   document.getElementById('userName').textContent = currentUser.name;
   document.getElementById('userAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
   document.getElementById('userRole').textContent = currentUser.role.replace('_', ' ');
 
-  if (currentUser.role === 'SUPER_ADMIN') {
-    document.getElementById('navUsers').classList.remove('hidden');
-  } else {
-    document.getElementById('navUsers').classList.add('hidden');
-  }
-  
+  const isSuper = currentUser.role === 'SUPER_ADMIN';
+  document.getElementById('navUsers').classList.toggle('hidden', !isSuper);
+  document.getElementById('navSettings').classList.toggle('hidden', !isSuper);
   document.getElementById('btnNewEvent').style.display = canEdit() ? 'inline-flex' : 'none';
+}
 
-  if (window.innerWidth < 1024) {
-    document.getElementById('sidebar').classList.add('collapsed');
+function applySettings() {
+  const s = db.settings || {};
+  const sysName = s.systemName || 'EventFlow';
+  const logo = s.logoUrl;
+  
+  document.getElementById('loginSystemName').textContent = sysName;
+  document.getElementById('sidebarSystemName').textContent = sysName;
+  document.title = sysName;
+
+  // Login Logo
+  const loginLogo = document.getElementById('loginLogoImg');
+  if (logo) { loginLogo.src = logo; loginLogo.classList.remove('hidden'); } else { loginLogo.classList.add('hidden'); }
+
+  // Sidebar Logo
+  const sidebarLogo = document.getElementById('sidebarLogoImg');
+  const sidebarFallback = document.getElementById('sidebarFallbackLogo');
+  if (logo) { sidebarLogo.src = logo; sidebarLogo.classList.remove('hidden'); sidebarFallback.classList.add('hidden'); }
+  else { sidebarLogo.classList.add('hidden'); sidebarFallback.classList.remove('hidden'); }
+
+  // Favicon
+  if (s.faviconUrl) {
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.href = s.faviconUrl;
   }
+}
 
-  startClock();
-  navigate('dashboard');
+function navigate(view) {
+  currentView = view;
+  ['Dashboard', 'Programs', 'Report', 'Print', 'Users', 'Settings'].forEach(v => {
+    document.getElementById('nav' + v)?.classList.remove('active');
+  });
+  const mapNav = { dashboard: 'Dashboard', programs: 'Programs', report: 'Report', print: 'Print', users: 'Users', settings: 'Settings', live: 'Dashboard' };
+  document.getElementById('nav' + mapNav[view])?.classList.add('active');
+
+  ['dashboardView', 'programsView', 'liveView', 'reportView', 'printView', 'usersView', 'settingsView'].forEach(v => {
+    document.getElementById(v).classList.add('hidden');
+  });
+  document.getElementById(mapNav[view] + 'View').classList.remove('hidden');
+
+  if (view === 'dashboard') renderDashboard();
+  if (view === 'programs') renderPrograms();
+  if (view === 'users') renderUsersView();
+  if (view === 'settings') loadSettingsForm();
+  if (view === 'print') renderPrintList();
+  if (view === 'report') renderReportList();
+
+  if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('collapsed');
   refreshIcons();
 }
 
+/* =========================================
+   DASHBOARD (PAGINACIÓN, CALENDARIO, KPIs)
+   ========================================= */
 function renderDashboard() {
-  const grid = document.getElementById('eventGrid');
+  renderEventsList();
+  calculateKPIs();
+  renderCalendar();
+}
+
+function switchDashTab(tab) {
+  ['events', 'calendar', 'kpis'].forEach(t => {
+    document.getElementById('dash' + t.charAt(0).toUpperCase() + t.slice(1)).classList.add('hidden');
+    document.getElementById('tabDash' + t.charAt(0).toUpperCase() + t.slice(1)).classList.remove('active');
+  });
+  document.getElementById('dash' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+  document.getElementById('tabDash' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  refreshIcons();
+}
+
+function calculateKPIs() {
+  let totalEvents = db.events.length;
+  let finished = 0, totalSeconds = 0, totalItems = 0;
+  
+  db.events.forEach(ev => {
+    if (ev.live?.status === 'FINISHED') finished++;
+    if (ev.live?.history) {
+      totalItems += ev.live.history.length;
+      totalSeconds += ev.live.history.reduce((a, b) => a + (b.durationSec || 0), 0);
+    }
+  });
+
+  document.getElementById('kpiTotalEvents').textContent = totalEvents;
+  document.getElementById('kpiFinishedEvents').textContent = finished;
+  document.getElementById('kpiTotalTime').textContent = fmtDuration(totalSeconds);
+  document.getElementById('kpiTotalItems').textContent = totalItems;
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
   grid.innerHTML = '';
-  if (db.events.length === 0) {
-    grid.innerHTML = '<p style="color:var(--muted); text-align:center; grid-column:1/-1; padding:40px;">No hay eventos. Crea el primero desde un programa.</p>';
+  
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+  
+  const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  document.getElementById('calMonthTitle').textContent = `${monthNames[month]} ${year}`;
+
+  const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  days.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-day-header';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    el.style.opacity = '0.5';
+    grid.appendChild(el);
+  }
+
+  const today = new Date();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+    if (isToday) el.style.background = 'var(--primary-light)';
+    
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayEvents = db.events.filter(ev => ev.date === dateStr);
+    
+    let eventsHtml = '';
+    dayEvents.forEach(ev => {
+      eventsHtml += `<div class="cal-event" onclick="openLiveView('${ev.id}')" title="${ev.name}">${ev.name}</div>`;
+    });
+
+    el.innerHTML = `<div class="cal-day-num" style="${isToday ? 'color:var(--c-primary); font-weight:900;' : ''}">${d}</div>${eventsHtml}`;
+    grid.appendChild(el);
+  }
+}
+
+function changeMonth(dir) {
+  calendarDate.setMonth(calendarDate.getMonth() + dir);
+  renderCalendar();
+}
+
+function renderEventsList() {
+  const container = document.getElementById('eventsListContainer');
+  container.innerHTML = '';
+  
+  // Agrupar por mes y año
+  const grouped = {};
+  db.events.forEach(ev => {
+    const d = new Date(ev.date + 'T00:00:00');
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(ev);
+  });
+
+  const sortedKeys = Object.keys(grouped).sort().reverse();
+  
+  if (sortedKeys.length === 0) {
+    container.innerHTML = '<p style="color:var(--muted); text-align:center; padding:40px;">No hay eventos creados.</p>';
+    document.getElementById('eventsPagination').innerHTML = '';
     return;
   }
-  db.events.forEach(ev => {
-    const live = ev.live || {};
-    const status = live.status || 'IDLE';
-    let statusBadge = '';
-    if (status === 'RUNNING' || status === 'PAUSED') {
-      statusBadge = '<span class="event-status status-live"><span class="live-dot"></span> EN VIVO</span>';
-    } else if (status === 'FINISHED') {
-      statusBadge = '<span class="event-status status-finished">✓ Finalizado</span>';
-    } else {
-      statusBadge = '<span class="event-status status-upcoming">◷ Próximo</span>';
-    }
 
-    const card = document.createElement('div');
-    card.className = 'event-card' + ((status === 'RUNNING' || status === 'PAUSED') ? ' live' : '');
-    card.onclick = () => openLiveView(ev.id);
-    card.innerHTML = `
-      ${statusBadge}
-      <h3>${ev.name}</h3>
-      <div class="meta"><i data-lucide="calendar" style="width:14px;height:14px;"></i>${fmtDate(ev.date)}</div>
-      <div class="meta"><i data-lucide="map-pin" style="width:14px;height:14px;"></i>${ev.location || 'Sin ubicación'}</div>
-      <div class="items-count">
-        <span>${ev.items.length} puntos</span>
-        ${(status !== 'IDLE') ? `<span class="report-link" onclick="event.stopPropagation(); openReport('${ev.id}')"><i data-lucide="bar-chart-3" style="width:14px;height:14px;"></i> Reporte</span>` : ''}
-      </div>
-    `;
-    grid.appendChild(card);
+  // Paginación sobre los meses
+  const totalPages = Math.ceil(sortedKeys.length / ITEMS_PER_PAGE);
+  if (currentPage > totalPages) currentPage = totalPages;
+  const paginatedKeys = sortedKeys.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
+  const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+  paginatedKeys.forEach(key => {
+    const [year, month] = key.split('-');
+    const monthName = monthNames[parseInt(month)-1];
+    
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'month-group';
+    groupDiv.innerHTML = `<h3 class="month-title">${monthName} ${year}</h3>`;
+    
+    const grid = document.createElement('div');
+    grid.className = 'event-grid';
+    
+    grouped[key].forEach(ev => {
+      const live = ev.live || {};
+      const status = live.status || 'IDLE';
+      let statusBadge = '';
+      if (status === 'RUNNING' || status === 'PAUSED') statusBadge = '<span class="event-status status-live"><span class="live-dot"></span> EN VIVO</span>';
+      else if (status === 'FINISHED') statusBadge = '<span class="event-status status-finished">✓ Finalizado</span>';
+      else statusBadge = '<span class="event-status status-upcoming">◷ Próximo</span>';
+
+      const card = document.createElement('div');
+      card.className = 'event-card' + ((status === 'RUNNING' || status === 'PAUSED') ? ' live' : '');
+      card.onclick = () => openLiveView(ev.id);
+      card.innerHTML = `
+        ${statusBadge}
+        <h3>${ev.name}</h3>
+        <div class="meta"><i data-lucide="calendar" style="width:14px;height:14px;"></i>${fmtDate(ev.date)}</div>
+        <div class="meta"><i data-lucide="map-pin" style="width:14px;height:14px;"></i>${ev.location || 'Sin ubicación'}</div>
+        <div class="items-count">
+          <span>${ev.items.length} puntos</span>
+          ${(status !== 'IDLE') ? `<span class="report-link" onclick="event.stopPropagation(); openReport('${ev.id}')"><i data-lucide="bar-chart-3" style="width:14px;height:14px;"></i> Reporte</span>` : ''}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    groupDiv.appendChild(grid);
+    container.appendChild(groupDiv);
   });
+
+  // Render Pagination
+  const pagDiv = document.getElementById('eventsPagination');
+  if (totalPages > 1) {
+    let pagHtml = `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(-1)">Ant</button>`;
+    pagHtml += `<span style="display:flex; align-items:center; font-weight:600; padding:0 10px;">Página ${currentPage} de ${totalPages}</span>`;
+    pagHtml += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(1)">Sig</button>`;
+    pagDiv.innerHTML = pagHtml;
+  } else {
+    pagDiv.innerHTML = '';
+  }
+
   refreshIcons();
 }
 
+function changePage(dir) {
+  currentPage += dir;
+  renderEventsList();
+}
+
+/* =========================================
+   USUARIOS (CREAR, ROLES)
+   ========================================= */
+function renderUsersView() {
+  const tbody = document.getElementById('userTableBody');
+  tbody.innerHTML = '';
+  db.users.forEach(u => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td>
+        <select class="role-select" onchange="changeRole('${u.email}', this.value)" ${u.email === currentUser.email ? 'disabled' : ''}>
+          <option value="VIEWER" ${u.role==='VIEWER'?'selected':''}>Viewer</option>
+          <option value="ADMIN" ${u.role==='ADMIN'?'selected':''}>Admin</option>
+          <option value="SUPER_ADMIN" ${u.role==='SUPER_ADMIN'?'selected':''}>Super Admin</option>
+        </select>
+      </td>
+      <td><button class="btn btn-ghost" style="padding:6px 10px; font-size:11px;" onclick="deleteUser('${u.email}')">Eliminar</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function openNewUserModal() {
+  document.getElementById('newUserName').value = '';
+  document.getElementById('newUserEmail').value = '';
+  document.getElementById('newUserPassword').value = '';
+  document.getElementById('newUserModal').classList.add('active');
+}
+
+async function createNewUser() {
+  const name = document.getElementById('newUserName').value.trim();
+  const email = document.getElementById('newUserEmail').value.trim();
+  const pass = document.getElementById('newUserPassword').value;
+  const role = document.getElementById('newUserRole').value;
+
+  if (!name || !email || pass.length < 6) { toast('Datos inválidos o contraseña muy corta', 'error'); return; }
+
+  try {
+    // 1. Crear en Auth
+    const cred = await window.fb.createUserWithEmailAndPassword(window.fb.auth, email, pass);
+    // 2. Guardar en Base de Datos
+    db.users.push({ id: cred.user.uid, name, email, role });
+    saveDB();
+    document.getElementById('newUserModal').classList.remove('active');
+    renderUsersView();
+    toast('Usuario creado exitosamente', 'success');
+  } catch (error) {
+    if (error.code === 'auth/email-already-in-use') toast('Ese correo ya está registrado', 'error');
+    else toast('Error al crear usuario', 'error');
+  }
+}
+
+function changeRole(email, role) {
+  const u = db.users.find(x => x.email === email);
+  if (u) { u.role = role; saveDB(); toast('Rol actualizado', 'success'); }
+}
+
+function deleteUser(email) {
+  if (email === currentUser.email) { toast('No puedes eliminarte a ti mismo', 'error'); return; }
+  if (confirm('¿Eliminar este usuario de la base de datos? (Nota: deberás borrarlo manualmente de Firebase Auth si es necesario)')) {
+    db.users = db.users.filter(u => u.email !== email);
+    saveDB();
+    renderUsersView();
+    toast('Usuario eliminado', 'success');
+  }
+}
+
+/* =========================================
+   CONFIGURACIÓN
+   ========================================= */
+function loadSettingsForm() {
+  const s = db.settings || {};
+  document.getElementById('setSystemName').value = s.systemName || 'EventFlow';
+  document.getElementById('setLogoUrl').value = s.logoUrl || '';
+  document.getElementById('setFaviconUrl').value = s.faviconUrl || '';
+}
+
+function saveSettings() {
+  db.settings = {
+    systemName: document.getElementById('setSystemName').value.trim() || 'EventFlow',
+    logoUrl: document.getElementById('setLogoUrl').value.trim(),
+    faviconUrl: document.getElementById('setFaviconUrl').value.trim()
+  };
+  saveDB();
+  applySettings();
+  toast('Ajustes guardados', 'success');
+}
+
+/* =========================================
+   ICON PICKER (AMPLIADO)
+   ========================================= */
+function openIconPickerByIndex(idx) {
+  activeIconPickerContext = { type: 'program', index: idx };
+  const container = document.getElementById('iconPickerGridContainer');
+  container.innerHTML = '';
+  
+  const currentIcon = tempProgramItems[idx].icon;
+
+  for (const [category, icons] of Object.entries(ICONOS_CATALOGO)) {
+    container.innerHTML += `<div class="icon-category-title">${category}</div>`;
+    const grid = document.createElement('div');
+    grid.className = 'icon-grid';
+    
+    icons.forEach(iconId => {
+      const choice = document.createElement('div');
+      choice.className = 'icon-choice-btn' + (iconId === currentIcon ? ' selected' : '');
+      choice.innerHTML = `<i data-lucide="${iconId}" style="width:24px;height:24px;"></i>`;
+      choice.onclick = () => selectIcon(iconId);
+      grid.appendChild(choice);
+    });
+    container.appendChild(grid);
+  }
+  document.getElementById('iconPickerModal').classList.add('active');
+  refreshIcons();
+}
+
+function selectIcon(iconId) {
+  if (activeIconPickerContext && activeIconPickerContext.type === 'program') {
+    tempProgramItems[activeIconPickerContext.index].icon = iconId;
+    renderProgramEditorItems();
+  }
+  document.getElementById('iconPickerModal').classList.remove('active');
+}
+
+/* =========================================
+   PROGRAMAS (CREAR/EDITAR)
+   ========================================= */
 function renderPrograms() {
   const grid = document.getElementById('programsGrid');
   grid.innerHTML = '';
@@ -880,12 +1175,6 @@ function openProgramEditor(progId) {
   refreshIcons();
 }
 
-function closeProgramEditor() {
-  document.getElementById('programEditorModal').classList.remove('active');
-  editingProgramId = null;
-  tempProgramItems = [];
-}
-
 function renderProgramEditorItems() {
   const wrap = document.getElementById('programItemsEditor');
   wrap.innerHTML = '';
@@ -899,18 +1188,25 @@ function renderProgramEditorItems() {
     
     const card = document.createElement('div');
     card.className = 'item-edit-card';
-    card.dataset.idx = idx;
+    card.style = "display:grid; grid-template-columns: 90px 1fr 130px 1fr 60px 44px; gap:12px; align-items:center; padding:12px 16px; background:var(--bg); border:1.5px solid var(--border); border-radius:12px; margin-bottom:8px;";
     card.innerHTML = `
-      <div class="item-time-summary">
-        <div class="time-range">${minutesToTime(itemStart)}</div>
-        <div class="time-range">${minutesToTime(itemEnd)}</div>
-        <div class="duration-label">${item.durationMin} min</div>
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--c-primary); color:white; border-radius:10px; padding:8px; min-height:64px; text-align:center;">
+        <div style="font-size:13px; font-weight:800;">${minutesToTime(itemStart)}</div>
+        <div style="font-size:13px; font-weight:800;">${minutesToTime(itemEnd)}</div>
+        <div style="font-size:9px; text-transform:uppercase; font-weight:700; opacity:0.85; margin-top:3px;">${item.durationMin} min</div>
       </div>
-      <div class="item-field"><label>Punto del programa</label><input class="in-title" placeholder="Nombre del punto" value="${item.title || ''}" oninput="updateTempItem(${idx}, 'title', this.value)" /></div>
-      <div class="item-field"><label>Duración (minutos)</label><div class="duration-input-wrapper"><input type="number" class="in-duration" min="1" value="${item.durationMin}" oninput="updateTempItem(${idx}, 'durationMin', parseInt(this.value) || 1)" /><span class="unit">min</span></div></div>
-      <div class="item-field"><label>Responsable</label><input class="in-resp" placeholder="Responsable" value="${item.responsible || ''}" oninput="updateTempItem(${idx}, 'responsible', this.value)" /></div>
-      <div class="item-field"><label>Icono</label><div style="display:flex; align-items:center; justify-content:center;"><input type="hidden" class="in-icon" value="${item.icon}"><button type="button" class="icon-btn-select" onclick="openIconPickerByIndex(${idx})"><i data-lucide="${item.icon}" style="width:20px;height:20px;"></i></button></div></div>
-      <button type="button" class="btn-icon-danger" onclick="removeProgramItem(${idx})" title="Eliminar"><i data-lucide="trash-2" style="width:18px;height:18px;"></i></button>
+      <input class="in-title" placeholder="Nombre del punto" value="${item.title || ''}" oninput="updateTempItem(${idx}, 'title', this.value)" style="padding:10px; border:1.5px solid var(--border); border-radius:8px; font-weight:600;" />
+      <div style="display:flex; align-items:center; gap:4px; background:var(--surface); border:1.5px solid var(--border); border-radius:8px; overflow:hidden;">
+        <input type="number" min="1" value="${item.durationMin}" oninput="updateTempItem(${idx}, 'durationMin', parseInt(this.value) || 1)" style="border:none; background:transparent; padding:10px 4px 10px 10px; width:100%; font-weight:700; text-align:center;" />
+        <span style="padding-right:10px; font-size:11px; color:var(--muted); font-weight:700;">min</span>
+      </div>
+      <input class="in-resp" placeholder="Responsable" value="${item.responsible || ''}" oninput="updateTempItem(${idx}, 'responsible', this.value)" style="padding:10px; border:1.5px solid var(--border); border-radius:8px; font-weight:600;" />
+      <div style="display:flex; align-items:center; justify-content:center;">
+        <button type="button" class="icon-btn-select" onclick="openIconPickerByIndex(${idx})" style="width:44px; height:44px; border-radius:10px; border:1.5px solid var(--border); display:grid; place-items:center; background:var(--surface); color:var(--text);">
+          <i data-lucide="${item.icon}" style="width:20px;height:20px;"></i>
+        </button>
+      </div>
+      <button type="button" onclick="removeProgramItem(${idx})" style="width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:var(--danger); background:var(--surface); border:none; justify-self:center;"><i data-lucide="trash-2" style="width:18px;height:18px;"></i></button>
     `;
     wrap.appendChild(card);
   });
@@ -933,35 +1229,17 @@ function addProgramItem() {
   tempProgramItems.push({ id: 'tmp_' + Date.now() + Math.random(), title: '', durationMin: 5, responsible: '', icon: 'circle' });
   renderProgramEditorItems();
 }
-
 function removeProgramItem(idx) {
   tempProgramItems.splice(idx, 1);
   renderProgramEditorItems();
-}
-
-function updateProgramTimes() { renderProgramEditorItems(); }
-
-function openIconPickerByIndex(idx) {
-  activeIconPickerContext = { type: 'program', index: idx };
-  const grid = document.getElementById('iconGrid');
-  grid.innerHTML = '';
-  const currentIcon = tempProgramItems[idx].icon;
-  ICONOS_CATALOGO.forEach(ic => {
-    const choice = document.createElement('div');
-    choice.className = 'icon-choice-btn' + (ic.id === currentIcon ? ' selected' : '');
-    choice.innerHTML = `<i data-lucide="${ic.id}" style="width:24px;height:24px;"></i><span>${ic.label}</span>`;
-    choice.onclick = () => selectIcon(ic.id, ic.label);
-    grid.appendChild(choice);
-  });
-  document.getElementById('iconPickerModal').classList.add('active');
-  refreshIcons();
 }
 
 function saveProgram() {
   const name = document.getElementById('progName').value.trim();
   if (!name) { toast('El nombre es obligatorio', 'error'); return; }
   const items = tempProgramItems.filter(i => i.title && i.title.trim());
-  if (items.length === 0) { toast('Agrega al menos un punto con título', 'error'); return; }
+  if (items.length === 0) { toast('Agrega al menos un punto', 'error'); return; }
+
   if (editingProgramId) {
     const p = db.programs.find(x => x.id === editingProgramId);
     p.name = name;
@@ -970,33 +1248,14 @@ function saveProgram() {
     db.programs.push({ id: 'p_' + Math.random().toString(36).slice(2, 9), name, description: 'Programa personalizado', items });
   }
   saveDB();
-  closeProgramEditor();
+  document.getElementById('programEditorModal').classList.remove('active');
   renderPrograms();
   toast('Programa guardado', 'success');
 }
 
-function openEventFromTemplate() {
-  if (!canEdit()) return;
-  const sel = document.getElementById('templateSelect');
-  sel.innerHTML = db.programs.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-  if (db.programs.length === 0) {
-    toast('Primero crea un programa', 'error');
-    navigate('programs');
-    return;
-  }
-  document.getElementById('newEventName').value = db.programs[0].name;
-  document.getElementById('newEventDate').value = new Date().toISOString().slice(0,10);
-  document.getElementById('newEventLocation').value = '';
-  document.getElementById('newEventStartTime').value = '19:00';
-  document.getElementById('eventFromTemplateModal').classList.add('active');
-}
-
-function updateNewEventName() {
-  const progId = document.getElementById('templateSelect').value;
-  const p = db.programs.find(x => x.id === progId);
-  if (p) document.getElementById('newEventName').value = p.name;
-}
-
+/* =========================================
+   CREAR EVENTO DESDE PLANTILLA
+   ========================================= */
 function createEventFromProgram(progId) {
   const p = db.programs.find(x => x.id === progId);
   document.getElementById('templateSelect').value = progId;
@@ -1007,8 +1266,22 @@ function createEventFromProgram(progId) {
   document.getElementById('eventFromTemplateModal').classList.add('active');
 }
 
-function closeTemplateModal() {
-  document.getElementById('eventFromTemplateModal').classList.remove('active');
+function openEventFromTemplate() {
+  if (!canEdit()) return;
+  const sel = document.getElementById('templateSelect');
+  sel.innerHTML = db.programs.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  if (db.programs.length === 0) { toast('Crea un programa primero', 'error'); return; }
+  updateNewEventName();
+  document.getElementById('newEventDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('newEventLocation').value = '';
+  document.getElementById('newEventStartTime').value = '19:00';
+  document.getElementById('eventFromTemplateModal').classList.add('active');
+}
+
+function updateNewEventName() {
+  const progId = document.getElementById('templateSelect').value;
+  const p = db.programs.find(x => x.id === progId);
+  if (p) document.getElementById('newEventName').value = p.name;
 }
 
 function createEventFromTemplate() {
@@ -1029,30 +1302,26 @@ function createEventFromTemplate() {
     return { id: 'i_' + Math.random().toString(36).slice(2, 9), title: item.title, start, end, durationMin: item.durationMin, responsible: item.responsible, icon: item.icon };
   });
 
-  const newEvent = {
-    id: 'ev_' + Math.random().toString(36).slice(2, 9),
-    name, date, location, programId: progId, items,
-    live: { currentIndex: -1, startedAt: null, pausedAt: null, status: 'IDLE', finishedItems: [], history: [] }
-  };
+  const newEvent = { id: 'ev_' + Math.random().toString(36).slice(2, 9), name, date, location, programId: progId, items, live: { currentIndex: -1, startedAt: null, pausedAt: null, status: 'IDLE', finishedItems: [], history: [] } };
   
   db.events.push(newEvent);
   saveDB();
-  closeTemplateModal();
-  renderDashboard();
-  toast('Evento creado exitosamente', 'success');
+  document.getElementById('eventFromTemplateModal').classList.remove('active');
   navigate('dashboard');
+  toast('Evento creado', 'success');
 }
 
+/* =========================================
+   LIVE VIEW Y CRONÓMETRO
+   ========================================= */
 function openLiveView(evId) {
   currentEventId = evId;
   navigate('live');
   const ev = db.events.find(e => e.id === evId);
   if (!ev.live) ev.live = { currentIndex: -1, startedAt: null, pausedAt: null, status: 'IDLE', finishedItems: [], history: [] };
-  document.getElementById('adminControls').style.display = canEdit() ? 'grid' : 'none';
-  if (window.innerWidth >= 640 && canEdit()) document.getElementById('adminControls').style.display = 'flex';
+  document.getElementById('adminControls').style.display = canEdit() ? 'flex' : 'none';
   renderProgramList();
   renderLiveState();
-  refreshIcons();
 }
 
 function renderProgramList() {
@@ -1067,9 +1336,9 @@ function renderProgramList() {
     const row = document.createElement('div');
     row.className = 'item-row ' + cls;
     row.innerHTML = `
-      <div class="item-icon"><i data-lucide="${item.icon || 'circle'}" style="width:18px;height:18px;"></i></div>
-      <div class="item-info"><strong>${item.title}</strong><span>${item.responsible || ''} · ${item.durationMin}min</span></div>
-      <div class="item-time">${item.start}<br>${item.end}</div>
+      <div style="width:32px; height:32px; flex-shrink:0; border-radius:8px; display:grid; place-items:center; background:${cls==='active'?'var(--c-primary)':cls==='done'?'var(--success)':'var(--bg)'}; color:${cls==='pending'?'var(--muted)':'white'};"><i data-lucide="${item.icon || 'circle'}" style="width:18px;height:18px;"></i></div>
+      <div style="flex:1; min-width:0;"><strong style="display:block; font-size:13px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</strong><span style="font-size:11px; color:var(--muted);">${item.responsible || ''} · ${item.durationMin}min</span></div>
+      <div style="font-size:11px; color:var(--muted); text-align:right; font-weight:600;">${item.start}<br>${item.end}</div>
     `;
     list.appendChild(row);
   });
@@ -1086,46 +1355,27 @@ function renderLiveState() {
   const btnPause = document.getElementById('btnPause');
   const btnNext = document.getElementById('btnNext');
   const btnEnd = document.getElementById('btnEnd');
-  const scheduledBox = document.getElementById('currentScheduled');
 
   if (live.status === 'IDLE' || live.status === 'FINISHED') {
-    idleMsg.classList.remove('hidden');
-    timerContent.classList.add('hidden');
-    liveInd.style.display = 'none';
-    scheduledBox.style.display = 'none';
-    btnStart.classList.remove('hidden');
-    btnStart.disabled = false;
-    btnPause.classList.add('hidden');
-    btnNext.disabled = true;
-    btnEnd.disabled = true;
+    idleMsg.classList.remove('hidden'); timerContent.classList.add('hidden'); liveInd.style.display = 'none';
+    btnStart.classList.remove('hidden'); btnStart.disabled = false; btnPause.classList.add('hidden');
+    btnNext.disabled = true; btnEnd.disabled = true;
     document.getElementById('idleHint').textContent = live.status === 'FINISHED' ? 'El evento ha finalizado.' : 'Presiona "Iniciar" para comenzar';
-    btnStart.innerHTML = live.status === 'FINISHED' ? '<i data-lucide="rotate-ccw" style="width:18px;height:18px;"></i> Reiniciar' : '<i data-lucide="play" style="width:18px;height:18px;"></i> Iniciar';
-    refreshIcons();
-    return;
+    btnStart.innerHTML = live.status === 'FINISHED' ? '<i data-lucide="rotate-ccw"></i> Reiniciar' : '<i data-lucide="play"></i> Iniciar';
+    refreshIcons(); return;
   }
 
-  idleMsg.classList.add('hidden');
-  timerContent.classList.remove('hidden');
-  liveInd.style.display = 'inline-flex';
-  scheduledBox.style.display = 'inline-flex';
-
+  idleMsg.classList.add('hidden'); timerContent.classList.remove('hidden'); liveInd.style.display = 'inline-flex';
   const item = ev.items[live.currentIndex];
   const durMin = item.durationMin || (timeToMinutes(item.end) - timeToMinutes(item.start));
   document.getElementById('currentTitle').textContent = item.title;
   document.getElementById('currentResp').textContent = item.responsible || '';
-  document.getElementById('currentScheduledText').textContent = `${item.start} - ${item.end} · ${durMin} min`;
 
-  btnStart.classList.add('hidden');
-  btnPause.classList.remove('hidden');
-  btnNext.disabled = false;
-  btnEnd.disabled = false;
-
+  btnStart.classList.add('hidden'); btnPause.classList.remove('hidden'); btnNext.disabled = false; btnEnd.disabled = false;
   if (live.status === 'PAUSED') {
-    btnPause.innerHTML = '<i data-lucide="play" style="width:18px;height:18px;"></i> Reanudar';
-    btnPause.className = 'ctrl-btn ctrl-start';
+    btnPause.innerHTML = '<i data-lucide="play"></i> Reanudar'; btnPause.style.background = 'var(--success)';
   } else {
-    btnPause.innerHTML = '<i data-lucide="pause" style="width:18px;height:18px;"></i> Pausar';
-    btnPause.className = 'ctrl-btn ctrl-pause';
+    btnPause.innerHTML = '<i data-lucide="pause"></i> Pausar'; btnPause.style.background = 'var(--warning)';
   }
   refreshIcons();
   tick();
@@ -1135,9 +1385,8 @@ function renderLiveState() {
 
 function tick() {
   const ev = db.events.find(e => e.id === currentEventId);
-  if (!ev || !ev.live) return;
+  if (!ev || !ev.live || ev.live.currentIndex < 0) return;
   const live = ev.live;
-  if (live.currentIndex < 0) return;
   const item = ev.items[live.currentIndex];
   const durMin = item.durationMin || (timeToMinutes(item.end) - timeToMinutes(item.start));
   const durSec = durMin * 60;
@@ -1147,63 +1396,25 @@ function tick() {
     elapsed = Math.floor((ref - new Date(live.startedAt)) / 1000);
   }
   if (elapsed < 0) elapsed = 0;
+  
   document.getElementById('timerDisplay').textContent = fmtDuration(elapsed);
-  document.getElementById('displayTimer').textContent = fmtDuration(elapsed);
   const pct = Math.min(100, (elapsed / durSec) * 100);
-  const fill = document.getElementById('progressFill');
-  fill.style.width = pct + '%';
-  fill.className = 'progress-fill' + (elapsed >= durSec ? ' over' : elapsed >= durSec * 0.8 ? ' warn' : '');
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressFill').style.background = elapsed >= durSec ? 'var(--danger)' : elapsed >= durSec * 0.8 ? 'var(--warning)' : 'var(--c-primary)';
   document.getElementById('progressMeta').textContent = `${fmtDuration(elapsed)} / ${durMin} min`;
-  document.getElementById('timerDisplay').className = 'timer-display' + (elapsed >= durSec ? ' over' : '');
-  document.getElementById('displayProgress').style.width = pct + '%';
-  document.getElementById('displayTitle').textContent = item.title;
-  document.getElementById('displayResp').textContent = item.responsible || '';
-  document.getElementById('displayAssigned').textContent = durMin + ' min';
-  document.getElementById('displayScheduledTime').textContent = item.start + ' - ' + item.end;
-  const remaining = durSec - elapsed;
-  const remEl = document.getElementById('displayRemaining');
-  if (remaining >= 0) {
-    remEl.textContent = fmtDuration(remaining);
-    remEl.style.color = 'var(--c-accent)';
-  } else {
-    remEl.textContent = '+' + fmtDuration(-remaining);
-    remEl.style.color = 'var(--danger)';
-  }
-  const nextIdx = live.currentIndex + 1;
-  const nextBox = document.getElementById('displayNext');
-  if (nextIdx < ev.items.length) {
-    nextBox.style.display = 'block';
-    document.getElementById('displayNextTitle').textContent = ev.items[nextIdx].title;
-  } else {
-    nextBox.style.display = 'none';
-  }
+  document.getElementById('timerDisplay').style.color = elapsed >= durSec ? 'var(--danger)' : 'var(--c-primary)';
 }
 
 function startItem() {
   if (!canEdit()) return;
   const ev = db.events.find(e => e.id === currentEventId);
   const live = ev.live;
-  if (live.status === 'IDLE' || live.status === 'FINISHED') {
-    live.currentIndex = 0;
-    live.finishedItems = [];
-    live.history = [];
-  }
-  const now = new Date();
-  live.startedAt = now.toISOString();
-  live.pausedAt = null;
-  live.status = 'RUNNING';
+  if (live.status === 'IDLE' || live.status === 'FINISHED') { live.currentIndex = 0; live.finishedItems = []; live.history = []; }
+  live.startedAt = new Date().toISOString(); live.pausedAt = null; live.status = 'RUNNING';
   if (!live.history) live.history = [];
   const it = ev.items[live.currentIndex];
-  live.history.push({
-    index: live.currentIndex, itemId: it.id, itemTitle: it.title,
-    startAt: now.toISOString(), endAt: null, durationSec: 0,
-    scheduledSec: (it.durationMin || (timeToMinutes(it.end) - timeToMinutes(it.start))) * 60,
-    operatorId: currentUser.id, operatorName: currentUser.name
-  });
-  saveDB();
-  renderLiveState();
-  renderProgramList();
-  toast('Item iniciado', 'success');
+  live.history.push({ index: live.currentIndex, itemId: it.id, itemTitle: it.title, startAt: new Date().toISOString(), endAt: null, durationSec: 0, scheduledSec: (it.durationMin || 0) * 60, operatorName: currentUser.name });
+  saveDB(); renderLiveState(); renderProgramList();
 }
 
 function togglePause() {
@@ -1211,28 +1422,22 @@ function togglePause() {
   const ev = db.events.find(e => e.id === currentEventId);
   const live = ev.live;
   if (live.status === 'RUNNING') {
-    live.status = 'PAUSED';
-    live.pausedAt = new Date().toISOString();
+    live.status = 'PAUSED'; live.pausedAt = new Date().toISOString();
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-    toast('Pausado');
   } else if (live.status === 'PAUSED') {
     const pausedDur = new Date() - new Date(live.pausedAt);
     live.startedAt = new Date(new Date(live.startedAt).getTime() + pausedDur).toISOString();
-    live.pausedAt = null;
-    live.status = 'RUNNING';
-    toast('Reanudado', 'success');
+    live.pausedAt = null; live.status = 'RUNNING';
   }
-  saveDB();
-  renderLiveState();
+  saveDB(); renderLiveState();
 }
 
 function closeHistoryEntry(ev, live) {
   if (!live.history || live.history.length === 0) return;
   const last = live.history[live.history.length - 1];
   if (last.endAt) return;
-  const now = new Date();
-  last.endAt = now.toISOString();
-  last.durationSec = Math.floor((now - new Date(last.startAt)) / 1000);
+  last.endAt = new Date().toISOString();
+  last.durationSec = Math.floor((new Date() - new Date(last.startAt)) / 1000);
 }
 
 function nextItem() {
@@ -1244,22 +1449,10 @@ function nextItem() {
   closeHistoryEntry(ev, live);
   if (live.currentIndex + 1 >= ev.items.length) { endEvent(); return; }
   live.currentIndex += 1;
-  const now = new Date();
-  live.startedAt = now.toISOString();
-  live.pausedAt = null;
-  live.status = 'RUNNING';
-  if (!live.history) live.history = [];
+  live.startedAt = new Date().toISOString(); live.pausedAt = null; live.status = 'RUNNING';
   const it = ev.items[live.currentIndex];
-  live.history.push({
-    index: live.currentIndex, itemId: it.id, itemTitle: it.title,
-    startAt: now.toISOString(), endAt: null, durationSec: 0,
-    scheduledSec: (it.durationMin || (timeToMinutes(it.end) - timeToMinutes(it.start))) * 60,
-    operatorId: currentUser.id, operatorName: currentUser.name
-  });
-  saveDB();
-  renderLiveState();
-  renderProgramList();
-  toast('Siguiente: ' + it.title);
+  live.history.push({ index: live.currentIndex, itemId: it.id, itemTitle: it.title, startAt: new Date().toISOString(), endAt: null, durationSec: 0, scheduledSec: (it.durationMin || 0) * 60, operatorName: currentUser.name });
+  saveDB(); renderLiveState(); renderProgramList();
 }
 
 function endEvent() {
@@ -1269,43 +1462,25 @@ function endEvent() {
   if (!live.finishedItems) live.finishedItems = [];
   if (live.currentIndex >= 0 && !live.finishedItems.includes(live.currentIndex)) live.finishedItems.push(live.currentIndex);
   closeHistoryEntry(ev, live);
-  live.status = 'FINISHED';
-  live.startedAt = null;
-  live.pausedAt = null;
+  live.status = 'FINISHED'; live.startedAt = null; live.pausedAt = null;
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-  saveDB();
-  renderLiveState();
-  renderProgramList();
-  toast('Evento finalizado', 'success');
+  saveDB(); renderLiveState(); renderProgramList();
 }
 
-function stopAllTimers() {
-  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-}
-
-function closeIconPicker() {
-  document.getElementById('iconPickerModal').classList.remove('active');
-  activeIconPickerContext = null;
-}
-
-function selectIcon(iconId, label) {
-  if (activeIconPickerContext && activeIconPickerContext.type === 'program') {
-    tempProgramItems[activeIconPickerContext.index].icon = iconId;
-    renderProgramEditorItems();
-  }
-  closeIconPicker();
-}
-
+/* =========================================
+   REPORTES E IMPRESIÓN
+   ========================================= */
 function renderReportList() {
   const wrap = document.getElementById('reportContent');
   const actions = document.getElementById('reportActions');
-  const eventsWithData = db.events.filter(ev => ev.live && ev.live.history && ev.live.history.length > 0);
   actions.innerHTML = '';
+  const eventsWithData = db.events.filter(ev => ev.live && ev.live.history && ev.live.history.length > 0);
+  
   if (eventsWithData.length === 0) {
-    wrap.innerHTML = `<div style="text-align:center; padding:60px 20px; background:white; border-radius:14px; box-shadow:var(--shadow);"><i data-lucide="bar-chart-3" style="width:48px;height:48px;color:var(--muted);margin-bottom:12px;"></i><h3 style="margin-bottom:6px;">No hay reportes disponibles</h3><p style="color:var(--muted); font-size:13px;">Los reportes aparecerán cuando ejecutes un evento.</p></div>`;
-    refreshIcons();
+    wrap.innerHTML = `<div style="text-align:center; padding:60px 20px; background:white; border-radius:14px;"><h3>No hay reportes</h3><p style="color:var(--muted);">Los reportes aparecerán cuando ejecutes un evento.</p></div>`;
     return;
   }
+
   let html = '<div class="event-grid">';
   eventsWithData.forEach(ev => {
     const history = ev.live.history;
@@ -1316,17 +1491,15 @@ function renderReportList() {
         <span class="event-status ${ev.live.status === 'FINISHED' ? 'status-finished' : 'status-live'}">${ev.live.status === 'FINISHED' ? '✓ Finalizado' : '◷ En curso'}</span>
         <h3>${ev.name}</h3>
         <div class="meta"><i data-lucide="calendar" style="width:14px;height:14px;"></i>${fmtDate(ev.date)}</div>
-        <div class="meta"><i data-lucide="list" style="width:14px;height:14px;"></i>${history.length} de ${ev.items.length} puntos ejecutados</div>
         <div class="meta"><i data-lucide="clock" style="width:14px;height:14px;"></i>Ejecutado: ${fmtDuration(executedSec)}</div>
         <div class="items-count">
-          <span style="color:${dev > 60 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${dev > 0 ? '+' : ''}${fmtDuration(Math.abs(dev))} desviación</span>
+          <span style="color:${dev > 60 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${dev > 0 ? '+' : ''}${fmtDuration(Math.abs(dev))} desv.</span>
           <span class="report-link">Ver detalle →</span>
         </div>
       </div>
     `;
   });
-  html += '</div>';
-  wrap.innerHTML = html;
+  wrap.innerHTML = html + '</div>';
   refreshIcons();
 }
 
@@ -1334,123 +1507,52 @@ function openReport(evId) {
   currentReportEventId = evId;
   const ev = db.events.find(e => e.id === evId);
   if (!ev) return;
-  currentEventId = evId;
   navigate('report');
   renderReport(ev);
-  refreshIcons();
 }
 
 function renderReport(ev) {
   const wrap = document.getElementById('reportContent');
   const actions = document.getElementById('reportActions');
-  const live = ev.live || {};
-  const history = live.history || [];
-  const scheduledTotal = ev.items.reduce((acc, it) => {
-    const d = it.durationMin || (timeToMinutes(it.end) - timeToMinutes(it.start));
-    return acc + d * 60;
-  }, 0);
+  const history = ev.live.history;
   const executedSec = history.reduce((acc, h) => acc + (h.durationSec || 0), 0);
-  const deviation = executedSec - history.reduce((acc, h) => acc + (h.scheduledSec || 0), 0);
-  const alerts = history.filter(h => h.durationSec > h.scheduledSec * 1.1).length;
+  const dev = executedSec - history.reduce((acc, h) => acc + (h.scheduledSec || 0), 0);
 
   actions.innerHTML = `
-    <button class="btn btn-ghost" onclick="renderReportList()"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Volver</button>
-    <button class="btn btn-ghost" onclick="exportReportCSV()"><i data-lucide="download" style="width:16px;height:16px;"></i> Exportar CSV</button>
-    <button class="btn btn-ghost" onclick="window.print()"><i data-lucide="printer" style="width:16px;height:16px;"></i> Imprimir</button>
+    <button class="btn btn-ghost" onclick="renderReportList()"><i data-lucide="arrow-left"></i> Volver</button>
+    <button class="btn btn-ghost" onclick="window.print()"><i data-lucide="printer"></i> Imprimir</button>
   `;
 
-  if (history.length === 0) {
-    wrap.innerHTML = `<div style="text-align:center; padding:40px; background:white; border-radius:14px; box-shadow:var(--shadow);"><i data-lucide="bar-chart-3" style="width:48px;height:48px;color:var(--muted);margin-bottom:12px;"></i><h3>Aún no hay datos</h3><p style="color:var(--muted); font-size:13px;">El reporte se llenará al ejecutar el programa.</p></div>`;
-    refreshIcons();
-    return;
-  }
-
   let html = `
-    <div class="report-header">
-      <h2>${ev.name}</h2>
-      <p>Reporte de ejecución</p>
-      <div class="report-meta">
-        <div><i data-lucide="calendar" style="width:14px;height:14px;"></i> ${fmtDate(ev.date)}</div>
-        <div><i data-lucide="map-pin" style="width:14px;height:14px;"></i> ${ev.location || 'Sin ubicación'}</div>
+    <div style="background:var(--c-dark); color:white; border-radius:14px; padding:24px; margin-bottom:20px;">
+      <h2 style="color:var(--c-accent); font-size:22px;">${ev.name}</h2>
+      <p style="opacity:0.9; font-size:14px;">Reporte de ejecución</p>
+      <div style="display:flex; gap:12px; margin-top:16px; font-size:12px; flex-wrap:wrap;">
+        <div style="background:rgba(255,255,255,0.1); padding:4px 10px; border-radius:20px;"><i data-lucide="calendar" style="width:14px;height:14px; display:inline-block; vertical-align:middle;"></i> ${fmtDate(ev.date)}</div>
       </div>
     </div>
     <div class="kpi-grid">
-      <div class="kpi-card accent"><div class="kpi-label">Programado</div><div class="kpi-value">${fmtDuration(scheduledTotal)}</div><div class="kpi-sub">${ev.items.length} puntos</div></div>
-      <div class="kpi-card success"><div class="kpi-label">Ejecutado</div><div class="kpi-value">${fmtDuration(executedSec)}</div><div class="kpi-sub">${history.length} puntos</div></div>
-      <div class="kpi-card ${deviation > 60 ? 'danger' : deviation > 0 ? 'warning' : 'success'}"><div class="kpi-label">Desviación</div><div class="kpi-value">${deviation > 0 ? '+' : ''}${fmtDuration(Math.abs(deviation))}</div></div>
-      <div class="kpi-card ${alerts > 0 ? 'danger' : 'success'}"><div class="kpi-label">Excesos</div><div class="kpi-value">${alerts}</div><div class="kpi-sub">&gt;10% tiempo</div></div>
+      <div class="kpi-card success"><div class="kpi-label">Ejecutado</div><div class="kpi-value">${fmtDuration(executedSec)}</div></div>
+      <div class="kpi-card ${dev > 60 ? 'danger' : 'success'}"><div class="kpi-label">Desviación</div><div class="kpi-value">${dev > 0 ? '+' : ''}${fmtDuration(Math.abs(dev))}</div></div>
     </div>
-  `;
-
-  html += `<div style="background:var(--surface); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); margin-bottom:20px;">
-      <h4 style="font-size:14px; margin-bottom:12px;">Duración programada vs. real</h4>
-      <div class="chart-legend">
-        <span><span class="swatch" style="background:var(--c-primary);"></span> Real</span>
-        <span><span class="swatch" style="background:rgba(0,0,0,0.1);"></span> Programado</span>
-        <span><span class="swatch" style="background:var(--danger);"></span> Excedido</span>
-      </div>`;
-  const maxSec = Math.max(...history.map(h => Math.max(h.scheduledSec, h.durationSec, 1)));
-  history.forEach(h => {
-    const progPct = (h.scheduledSec / maxSec) * 100;
-    const realPct = (h.durationSec / maxSec) * 100;
-    const isOver = h.durationSec > h.scheduledSec;
-    html += `
-      <div class="chart-row">
-        <div class="chart-title" title="${h.itemTitle}">${h.itemTitle}</div>
-        <div class="chart-bar-track">
-          <div class="chart-bar-prog" style="width: ${progPct}%;"></div>
-          <div class="chart-bar-real ${isOver ? 'chart-bar-over' : ''}" style="width: ${realPct}%; opacity:0.9;"></div>
-        </div>
-        <div style="text-align:right; font-size:11px; font-weight:600; color:var(--muted);">${Math.floor(h.durationSec/60)}m / ${Math.floor(h.scheduledSec/60)}m</div>
-      </div>`;
-  });
-  html += `</div>`;
-
-  html += `
     <div class="report-table-wrap">
       <table class="report-table">
-        <thead><tr><th class="row-num">#</th><th>Punto</th><th>Real Inicio</th><th class="num">Prog.</th><th class="num">Real</th><th class="num">Desv.</th><th>Operador</th></tr></thead>
+        <thead><tr><th>#</th><th>Punto</th><th>Real Inicio</th><th>Prog.</th><th>Real</th><th>Desv.</th><th>Operador</th></tr></thead>
         <tbody>
   `;
-
   history.forEach((h, idx) => {
-    const startRealStr = new Date(h.startAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const dev = h.durationSec - h.scheduledSec;
-    let devPill = dev > h.scheduledSec * 0.1 ? 'pill-red' : dev > 30 ? 'pill-yellow' : 'pill-green';
+    const startRealStr = new Date(h.startAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const diff = h.durationSec - h.scheduledSec;
     html += `
       <tr>
-        <td class="row-num">${idx + 1}</td>
-        <td><strong>${h.itemTitle}</strong></td>
-        <td>${startRealStr}</td>
-        <td class="num">${Math.floor(h.scheduledSec/60)}m</td>
-        <td class="num"><strong>${Math.floor(h.durationSec/60)}m</strong></td>
-        <td class="num"><span class="pill ${devPill}">${dev > 0 ? '+' : ''}${Math.floor(dev/60)}m</span></td>
-        <td style="font-size:11px; color:var(--muted);">${h.operatorName || '—'}</td>
-      </tr>
-    `;
+        <td>${idx + 1}</td><td><strong>${h.itemTitle}</strong></td><td>${startRealStr}</td>
+        <td>${Math.floor(h.scheduledSec/60)}m</td><td><strong>${Math.floor(h.durationSec/60)}m</strong></td>
+        <td style="color:${diff > 60 ? 'var(--danger)' : 'var(--success)'}; font-weight:700;">${diff > 0 ? '+' : ''}${Math.floor(diff/60)}m</td>
+        <td>${h.operatorName || '—'}</td>
+      </tr>`;
   });
-  html += `</tbody></table></div>`;
-  wrap.innerHTML = html;
+  wrap.innerHTML = html + `</tbody></table></div>`;
   refreshIcons();
-}
-
-function exportReportCSV() {
-  const ev = db.events.find(e => e.id === currentReportEventId);
-  if (!ev) return;
-  const history = ev.live?.history || [];
-  if (history.length === 0) { toast('No hay datos', 'error'); return; }
-  const rows = [['#', 'Punto', 'Prog. inicio', 'Real inicio', 'Prog. (s)', 'Real (s)', 'Desviación (s)', 'Operador']];
-  history.forEach((h, idx) => {
-    const item = ev.items[h.index];
-    rows.push([idx + 1, h.itemTitle, item?.start || '', new Date(h.startAt).toLocaleString('es-ES'), h.scheduledSec, h.durationSec, h.durationSec - h.scheduledSec, h.operatorName || '']);
-  });
-  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `reporte_${ev.name.replace(/\s+/g, '_')}.csv`;
-  a.click();
-  toast('Reporte exportado', 'success');
 }
 
 function renderPrintList() {
@@ -1461,173 +1563,55 @@ function renderPrintList() {
     ...db.events.map(ev => ({ type: 'event', id: ev.id, name: ev.name, subtitle: `Evento · ${fmtDate(ev.date)}`, count: ev.items.length })),
     ...db.programs.map(p => ({ type: 'program', id: p.id, name: p.name, subtitle: 'Programa plantilla', count: p.items.length }))
   ];
-  if (allItems.length === 0) {
-    wrap.innerHTML = `<div style="text-align:center; padding:60px 20px; background:white; border-radius:14px; box-shadow:var(--shadow);"><i data-lucide="printer" style="width:48px;height:48px;color:var(--muted);margin-bottom:12px;"></i><h3 style="margin-bottom:6px;">Nada para imprimir</h3><p style="color:var(--muted); font-size:13px;">Crea un evento o programa primero.</p></div>`;
-    refreshIcons();
-    return;
-  }
-  let html = '<div class="programs-grid">';
+  let html = '<div class="event-grid">';
   allItems.forEach(item => {
     html += `
       <div class="program-card">
-        <h3>${item.name}</h3>
-        <p class="desc">${item.subtitle}</p>
+        <h3>${item.name}</h3><p class="desc">${item.subtitle}</p>
         <div class="stats"><span><i data-lucide="list" style="width:14px;height:14px;"></i>${item.count} puntos</span></div>
-        <div class="actions">
-          <button class="btn btn-primary-sm" onclick="${item.type === 'event' ? `openPrintView('${item.id}')` : `openProgramPrintView('${item.id}')`}"><i data-lucide="printer" style="width:14px;height:14px;"></i> Ver / Imprimir</button>
-        </div>
-      </div>
-    `;
+        <div class="actions"><button class="btn btn-primary-sm" onclick="${item.type === 'event' ? `openPrintView('${item.id}')` : `openProgramPrintView('${item.id}')`}"><i data-lucide="printer" style="width:14px;height:14px;"></i> Ver / Imprimir</button></div>
+      </div>`;
   });
-  html += '</div>';
-  wrap.innerHTML = html;
+  wrap.innerHTML = html + '</div>';
   refreshIcons();
 }
 
 function openPrintView(evId) {
   const ev = db.events.find(e => e.id === evId);
   if (!ev) return;
-  currentEventId = evId;
   navigate('print');
   const actions = document.getElementById('printActions');
-  actions.innerHTML = `
-    <button class="btn btn-ghost" onclick="renderPrintList()"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Volver</button>
-    <button class="btn btn-primary-sm" onclick="window.print()"><i data-lucide="printer" style="width:16px;height:16px;"></i> Imprimir</button>
-  `;
-  const totalMin = ev.items.reduce((acc, i) => acc + (i.durationMin || 0), 0);
-  const startTime = ev.items[0]?.start || '—';
-  const endTime = ev.items[ev.items.length - 1]?.end || '—';
-  let html = `
-    <div class="print-view">
-      <div class="print-header"><h1>${ev.name}</h1><div class="subtitle">Programa del Evento</div></div>
-      <div class="print-info">
-        <div><span class="label">Fecha</span><span class="value">${fmtDate(ev.date)}</span></div>
-        <div><span class="label">Lugar</span><span class="value">${ev.location || '—'}</span></div>
-        <div><span class="label">Hora de inicio</span><span class="value">${startTime}</span></div>
-        <div><span class="label">Hora de finalización</span><span class="value">${endTime}</span></div>
-        <div><span class="label">Duración total</span><span class="value">${fmtMin(totalMin)}</span></div>
-        <div><span class="label">Puntos del programa</span><span class="value">${ev.items.length}</span></div>
-      </div>
-      <table class="print-table">
-        <thead><tr><th style="width:40px;">#</th><th>Punto del programa</th><th>Responsable</th><th style="width:70px;">Inicio</th><th style="width:70px;">Fin</th><th style="width:70px;">Duración</th></tr></thead>
-        <tbody>
-  `;
+  actions.innerHTML = `<button class="btn btn-ghost" onclick="renderPrintList()"><i data-lucide="arrow-left"></i> Volver</button><button class="btn btn-primary-sm" onclick="window.print()"><i data-lucide="printer"></i> Imprimir</button>`;
+  
+  let html = `<div class="print-view"><div class="print-header"><h1>${ev.name}</h1><div style="font-size:13px; color:var(--muted); text-transform:uppercase;">Programa del Evento</div></div>
+    <table class="print-table"><thead><tr><th>#</th><th>Punto del programa</th><th>Responsable</th><th>Inicio</th><th>Fin</th><th>Duración</th></tr></thead><tbody>`;
   ev.items.forEach((item, idx) => {
-    const dur = item.durationMin || (timeToMinutes(item.end) - timeToMinutes(item.start));
-    html += `<tr><td>${idx + 1}</td><td>${item.title}</td><td>${item.responsible || '—'}</td><td class="time-cell">${item.start}</td><td class="time-cell">${item.end}</td><td class="duration-cell">${dur} min</td></tr>`;
+    html += `<tr><td>${idx + 1}</td><td>${item.title}</td><td>${item.responsible || '—'}</td><td>${item.start}</td><td>${item.end}</td><td>${item.durationMin} min</td></tr>`;
   });
-  html += `</tbody></table></div>`;
-  document.getElementById('printContent').innerHTML = html;
-  refreshIcons();
+  document.getElementById('printContent').innerHTML = html + `</tbody></table></div>`;
 }
 
 function openProgramPrintView(progId) {
   const prog = db.programs.find(p => p.id === progId);
   if (!prog) return;
   navigate('print');
-  renderProgramPrintPreview(prog, printProgramStartTime);
-}
-
-function renderProgramPrintPreview(prog, startTime) {
   const actions = document.getElementById('printActions');
-  actions.innerHTML = `
-    <button class="btn btn-ghost" onclick="renderPrintList()"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Volver</button>
-    <button class="btn btn-primary-sm" onclick="window.print()"><i data-lucide="printer" style="width:16px;height:16px;"></i> Imprimir</button>
-  `;
-  const totalMin = prog.items.reduce((acc, i) => acc + (i.durationMin || 0), 0);
-  const startMin = timeToMinutes(startTime);
-  const endMin = startMin + totalMin;
-  let html = `
-    <div class="print-view">
-      <div class="print-config-bar no-print">
-        <label>Hora de inicio:</label>
-        <input type="time" value="${startTime}" onchange="printProgramStartTime=this.value; renderProgramPrintPreview(db.programs.find(p=>p.id==='${prog.id}'), this.value)" />
-        <span style="font-size:12px; color:var(--muted);">(Las horas se calculan automáticamente)</span>
-      </div>
-      <div class="print-header"><h1>${prog.name}</h1><div class="subtitle">Plantilla de Programa</div></div>
-      <div class="print-info">
-        <div><span class="label">Puntos del programa</span><span class="value">${prog.items.length}</span></div>
-        <div><span class="label">Duración total</span><span class="value">${fmtMin(totalMin)}</span></div>
-        <div><span class="label">Hora de inicio</span><span class="value">${startTime}</span></div>
-        <div><span class="label">Hora de finalización</span><span class="value">${minutesToTime(endMin)}</span></div>
-      </div>
-      <table class="print-table">
-        <thead><tr><th style="width:40px;">#</th><th>Punto del programa</th><th>Responsable</th><th style="width:70px;">Inicio</th><th style="width:70px;">Fin</th><th style="width:80px;">Duración</th></tr></thead>
-        <tbody>
-  `;
-  let cumulativeMin = startMin;
+  actions.innerHTML = `<button class="btn btn-ghost" onclick="renderPrintList()"><i data-lucide="arrow-left"></i> Volver</button><button class="btn btn-primary-sm" onclick="window.print()"><i data-lucide="printer"></i> Imprimir</button>`;
+  
+  let html = `<div class="print-view"><div class="print-header"><h1>${prog.name}</h1><div style="font-size:13px; color:var(--muted); text-transform:uppercase;">Plantilla de Programa</div></div>
+    <table class="print-table"><thead><tr><th>#</th><th>Punto del programa</th><th>Responsable</th><th>Duración</th></tr></thead><tbody>`;
   prog.items.forEach((item, idx) => {
-    const itemStart = cumulativeMin;
-    const itemEnd = itemStart + (item.durationMin || 0);
-    cumulativeMin = itemEnd;
-    html += `<tr><td>${idx + 1}</td><td>${item.title}</td><td>${item.responsible || '—'}</td><td class="time-cell">${minutesToTime(itemStart)}</td><td class="time-cell">${minutesToTime(itemEnd)}</td><td class="duration-cell">${item.durationMin} min</td></tr>`;
+    html += `<tr><td>${idx + 1}</td><td>${item.title}</td><td>${item.responsible || '—'}</td><td>${item.durationMin} min</td></tr>`;
   });
-  html += `</tbody></table></div>`;
-  document.getElementById('printContent').innerHTML = html;
-  refreshIcons();
+  document.getElementById('printContent').innerHTML = html + `</tbody></table></div>`;
 }
 
-function renderUsersView() {
-  if (currentUser.role !== 'SUPER_ADMIN') {
-    toast('Solo Super Admin puede gestionar usuarios', 'error');
-    return;
-  }
-  const tbody = document.getElementById('userTableBody');
-  tbody.innerHTML = '';
-  db.users.forEach(u => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${u.name}</td>
-      <td>${u.email}</td>
-      <td>
-        <select class="role-select" onchange="changeRole('${u.id}', this.value)" ${u.id === currentUser.id ? 'disabled' : ''}>
-          <option value="VIEWER" ${u.role==='VIEWER'?'selected':''}>Viewer</option>
-          <option value="ADMIN" ${u.role==='ADMIN'?'selected':''}>Admin</option>
-          <option value="SUPER_ADMIN" ${u.role==='SUPER_ADMIN'?'selected':''}>Super Admin</option>
-        </select>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function changeRole(userId, role) {
-  const u = db.users.find(x => x.id === userId);
-  if (u) { u.role = role; saveDB(); toast('Rol actualizado', 'success'); }
-}
-
-function enterDisplayMode() {
-  document.getElementById('displayMode').classList.add('active');
-  tick();
-  refreshIcons();
-}
-function exitDisplayMode() {
-  document.getElementById('displayMode').classList.remove('active');
-}
-
+/* =========================================
+   STARTUP
+   ========================================= */
 document.addEventListener('DOMContentLoaded', () => {
-  const sid = localStorage.getItem(SESSION_KEY);
-  if (sid) {
-    const u = db.users.find(x => x.id === sid);
-    if (u) { currentUser = u; enterApp(); }
-  }
-  document.getElementById('loginPassword').addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleLogin();
-  });
-  document.getElementById('eventFromTemplateModal').addEventListener('click', e => {
-    if (e.target.id === 'eventFromTemplateModal') closeTemplateModal();
-  });
-  document.getElementById('iconPickerModal').addEventListener('click', e => {
-    if (e.target.id === 'iconPickerModal') closeIconPicker();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (document.getElementById('displayMode').classList.contains('active')) exitDisplayMode();
-      if (document.getElementById('eventFromTemplateModal').classList.contains('active')) closeTemplateModal();
-      if (document.getElementById('programEditorModal').classList.contains('active')) closeProgramEditor();
-      if (document.getElementById('iconPickerModal').classList.contains('active')) closeIconPicker();
-    }
-  });
+  initApp();
+  document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
   refreshIcons();
 });
 </script>
