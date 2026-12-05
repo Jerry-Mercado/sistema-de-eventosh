@@ -12,8 +12,9 @@
   import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
   import { getAuth, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+  // ✅ API KEY CORREGIDA
   const firebaseConfig = {
-    apiKey: "AIzaSyAvsteQB7ZxkwXYjxUpS0zPRQzk718jIFM",
+    apiKey: "AIzaSyAvsteQB7ZxkwXYjxUpS0zPRQzk718jlFM",
     authDomain: "eventflow-9e485.firebaseapp.com",
     projectId: "eventflow-9e485",
     storageBucket: "eventflow-9e485.firebasestorage.app",
@@ -169,7 +170,7 @@
   .page-btn.active { background: var(--c-primary); color: white; border-color: var(--c-primary); }
   .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* MODALS Y EDITORES (Se mantienen igual) */
+  /* MODALS Y EDITORES */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 12, 16, 0.7); display: none; place-items: center; z-index: 100; padding: 16px; backdrop-filter: blur(2px); }
   .modal-backdrop.active { display: grid; }
   .modal { background: var(--surface); border-radius: 16px; padding: 20px; width: 100%; max-width: 900px; max-height: 92vh; overflow-y: auto; animation: modalIn 0.25s ease-out; }
@@ -266,7 +267,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <img id="sidebarLogoImg" class="sidebar-logo hidden" src="" alt="Logo" />
-      <div id="sidebarFallbackLogo" class="brand-icon"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></div>
+      <div id="sidebarFallbackLogo" class="brand-icon" style="width:32px;height:32px;background:var(--c-accent);color:var(--c-dark);border-radius:8px;display:grid;place-items:center;"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></div>
       <span id="sidebarSystemName">EventFlow</span>
     </div>
     <nav class="sidebar-nav">
@@ -347,9 +348,7 @@
             <h3 id="calMonthTitle" style="font-size:18px; text-transform:capitalize;"></h3>
             <button class="btn btn-ghost" onclick="changeMonth(1)"><i data-lucide="chevron-right"></i></button>
           </div>
-          <div class="calendar-grid" id="calendarGrid">
-            <!-- Se llena con JS -->
-          </div>
+          <div class="calendar-grid" id="calendarGrid"></div>
         </div>
 
         <!-- Tab KPIs -->
