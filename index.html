@@ -604,31 +604,46 @@ let authInitialized = false;
 
 function initApp() {
   if (!window.firebaseReady) { setTimeout(initApp, 300); return; }
-  
+
   // 1. Escuchar cambios en la Base de Datos (Tiempo Real)
   const docRef = window.fb.doc(window.fb.db, 'eventflow', 'global_state');
   window.fb.onSnapshot(docRef, (docSnap) => {
     if (docSnap.exists()) {
       const data = docSnap.data();
-      if (JSON.stringify(db) !== JSON.stringify(data)) {
-        db = data;
-        applySettings(); // Actualizar logos y nombre
-        if (currentView === 'dashboard') renderDashboard();
-        if (currentView === 'programs') renderPrograms();
-        if (currentView === 'live') { renderProgramList(); renderLiveState(); }
-        if (currentView === 'users') renderUsersView();
-        if (currentView === 'settings') loadSettingsForm();
-      }
+
+      // PARCHE DE SEGURIDAD: Asegurar que las propiedades existan
+      db = {
+        users: data.users || [],
+        events: data.events || [],
+        programs: data.programs || [],
+        settings: data.settings || { systemName: 'EventFlow Pro', logoUrl: '', faviconUrl: '' }
+      };
+
+      applySettings();
+
+      // Refrescar vistas
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'programs') renderPrograms();
+      if (currentView === 'live') { renderProgramList(); renderLiveState(); }
+      if (currentView === 'users') renderUsersView();
+      if (currentView === 'settings') loadSettingsForm();
+
     } else {
-      // Primera vez que se ejecuta: Crear datos iniciales
-      seedInitialData();
+      // Primera vez: Crear estructura base limpia
+      console.log("Creando base de datos inicial...");
+      db = {
+        settings: { systemName: 'EventFlow Pro', logoUrl: '', faviconUrl: '' },
+        users: [],
+        programs: [],
+        events: []
+      };
+      saveDB();
     }
   });
 
   // 2. Escuchar estado de Autenticación
   window.fb.onAuthStateChanged(window.fb.auth, (user) => {
     if (user) {
-      // Usuario logueado
       const userData = db.users.find(u => u.email === user.email);
       if (userData) {
         currentUser = userData;
@@ -636,14 +651,17 @@ function initApp() {
         document.getElementById('appView').classList.add('active');
         updateUIRole();
         startClock();
-        if (!authInitialized) { navigate('dashboard'); authInitialized = true; }
+
+        // Forzar que siempre inicie en el Dashboard al entrar
+        if (!authInitialized) {
+          navigate('dashboard');
+          authInitialized = true;
+        }
       } else {
-        // Usuario logueado en Auth pero no en la base de datos (raro)
         window.fb.signOut(window.fb.auth);
-        toast('Usuario no registrado en la base de datos', 'error');
+        toast('Usuario no registrado en la base de datos. Ve a Firestore y agrégalo.', 'error');
       }
     } else {
-      // No hay usuario
       currentUser = null;
       document.getElementById('appView').classList.remove('active');
       document.getElementById('loginView').classList.remove('hidden');
